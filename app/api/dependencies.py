@@ -127,6 +127,34 @@ def require_admin(
     return current_user
 
 
+def require_mesero(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Permitir el acceso únicamente al rol MESERO."""
+
+    if current_user.role != UserRole.MESERO:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tienes permisos para acceder a este recurso.",
+        )
+
+    return current_user
+
+
+def require_cliente(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Permitir el acceso únicamente al rol CLIENTE."""
+
+    if current_user.role != UserRole.CLIENTE:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tienes permisos para acceder a este recurso.",
+        )
+
+    return current_user
+
+
 def require_staff(
     current_user: User = Depends(get_current_user),
 ) -> User:

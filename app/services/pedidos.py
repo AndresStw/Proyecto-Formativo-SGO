@@ -2,10 +2,11 @@
 Servicio de pedidos (EP-03).
 
 Reglas de negocio:
-- Asignación automática de mesero y mesa disponibles.
-- Validación del plato y del método de pago.
+- El mesero crea pedidos presenciales (mesa o para llevar).
+- El cliente crea pedidos en línea a domicilio.
+- Validación del plato, del método de pago y de la mesa elegida.
 - Registro del pedido con estado inicial "Pendiente".
-- Historial del usuario.
+- Historial del usuario y del mesero.
 - Cambio de estado respetando permisos y transiciones.
 """
 
@@ -37,12 +38,12 @@ class PlatoNoDisponibleError(PedidoError):
     """El plato enviado está agotado."""
 
 
-class MeseroNoDisponibleError(PedidoError):
-    """No hay meseros activos sin pedidos en curso."""
+class MesaNoEncontradaError(PedidoError):
+    """La mesa enviada no existe."""
 
 
 class MesaNoDisponibleError(PedidoError):
-    """No hay mesas libres."""
+    """La mesa enviada no está libre."""
 
 
 class PedidoNoEncontradoError(PedidoError):
@@ -93,31 +94,40 @@ def obtener_modalidad(db: Session, nombre: str):
     return modalidad
 
 
-def crear_pedido(db: Session, user: User, data: schemas.PedidoCreate) -> Pedido:
-    """Valida el pedido, asigna recursos y lo registra en estado Pendiente."""
+def _obtener_estado_inicial(db: Session):
+    """Estado con el que nace todo pedido: Pendiente."""
 
-    modalidad = obtener_modalidad(db, data.modalidad.value)
-    estado_inicial = repo.get_estado_por_nombre(
+    estado = repo.get_estado_por_nombre(
         db, EstadoPedidoNombre.PENDIENTE.value
     )
 
-    if estado_inicial is None:
+    if estado is None:
         raise CatalogoNoConfiguradoError(
             "El estado 'Pendiente' no existe en la base de datos. "
             "Ejecuta: python -m scripts.seed_pedidos"
         )
 
-    metodo_pago = repo.get_metodo_pago_por_nombre(
-        db, data.metodo_pago.value
-    )
+    return estado
+
+
+def _obtener_metodo_pago(db: Session, metodo):
+    """Valida que el método de pago exista en el catálogo."""
+
+    metodo_pago = repo.get_metodo_pago_por_nombre(db, metodo.value)
 
     if metodo_pago is None:
         raise CatalogoNoConfiguradoError(
-            f"El método de pago '{data.metodo_pago.value}' no existe. "
+            f"El método de pago '{metodo.value}' no existe. "
             "Ejecuta: python -m scripts.seed_pedidos"
         )
 
-    plato = repo.get_plato_por_id(db, data.id_plato)
+    return metodo_pago
+
+
+def _obtener_plato(db: Session, id_plato: int):
+    """Valida que el plato exista y esté disponible."""
+
+    plato = repo.get_plato_por_id(db, id_plato)
 
     if plato is None:
         raise PlatoNoEncontradoError("El plato no existe.")
@@ -125,21 +135,43 @@ def crear_pedido(db: Session, user: User, data: schemas.PedidoCreate) -> Pedido:
     if not plato.disponible:
         raise PlatoNoDisponibleError("El plato no está disponible.")
 
-    mesero = repo.get_mesero_disponible(db)
+    return plato
 
-    if mesero is None:
-        raise MeseroNoDisponibleError(
-            "No hay meseros disponibles en este momento."
-        )
+
+def _guardar_pedido(db: Session, pedido: Pedido) -> Pedido:
+    """Persiste el pedido y lo devuelve con sus relaciones cargadas."""
+
+    try:
+        db.add(pedido)
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        raise
+
+    return repo.get_pedido_por_id(db, pedido.id_pedido)
+
+
+def crear_pedido_local(
+    db: Session, mesero: User, data: schemas.PedidoLocalCreate
+) -> Pedido:
+    """Registra un pedido presencial creado por el mesero autenticado."""
+
+    modalidad = obtener_modalidad(db, data.modalidad.value)
+    estado_inicial = _obtener_estado_inicial(db)
+    metodo_pago = _obtener_metodo_pago(db, data.metodo_pago)
+    plato = _obtener_plato(db, data.id_plato)
 
     mesa = None
 
     if data.modalidad == ModalidadPedidoNombre.MESA:
-        mesa = repo.get_mesa_disponible(db)
+        mesa = repo.get_mesa_por_id(db, data.id_mesa, bloquear=True)
 
         if mesa is None:
+            raise MesaNoEncontradaError("La mesa no existe.")
+
+        if mesa.estado.strip().lower() != "libre":
             raise MesaNoDisponibleError(
-                "No hay mesas disponibles en este momento."
+                "La mesa seleccionada no está disponible."
             )
 
         mesa.estado = "ocupado"
@@ -152,9 +184,42 @@ def crear_pedido(db: Session, user: User, data: schemas.PedidoCreate) -> Pedido:
     )
 
     pedido = Pedido(
-        id_usuario=user.id,
+        id_usuario=None,
         id_mesero=mesero.id,
         id_mesa=mesa.id_mesa if mesa else None,
+        id_metodo_pago=metodo_pago.idMetodoPago,
+        direccion_entrega=None,
+        id_estado=estado_inicial.id_estado,
+        id_modalidad=modalidad.id_modalidad,
+        detalles=[detalle],
+    )
+
+    return _guardar_pedido(db, pedido)
+
+
+def crear_pedido_domicilio(
+    db: Session, cliente: User, data: schemas.PedidoDomicilioCreate
+) -> Pedido:
+    """Registra un pedido en línea a domicilio creado por el cliente."""
+
+    modalidad = obtener_modalidad(
+        db, ModalidadPedidoNombre.DOMICILIO.value
+    )
+    estado_inicial = _obtener_estado_inicial(db)
+    metodo_pago = _obtener_metodo_pago(db, data.metodo_pago)
+    plato = _obtener_plato(db, data.id_plato)
+
+    detalle = Detalle_Pedido(
+        id_plato=plato.idPlato,
+        cantidad=data.cantidad,
+        precio_unitario=plato.precio,
+        observaciones=data.observaciones,
+    )
+
+    pedido = Pedido(
+        id_usuario=cliente.id,
+        id_mesero=None,
+        id_mesa=None,
         id_metodo_pago=metodo_pago.idMetodoPago,
         direccion_entrega=data.direccion_entrega,
         id_estado=estado_inicial.id_estado,
@@ -162,18 +227,14 @@ def crear_pedido(db: Session, user: User, data: schemas.PedidoCreate) -> Pedido:
         detalles=[detalle],
     )
 
-    try:
-        db.add(pedido)
-        db.commit()
-    except SQLAlchemyError:
-        db.rollback()
-        raise
-
-    return repo.get_pedido_por_id(db, pedido.id_pedido)
+    return _guardar_pedido(db, pedido)
 
 
 def listar_pedidos_usuario(db: Session, user: User) -> list[Pedido]:
-    """Historial de pedidos del usuario, del más reciente al más antiguo."""
+    """Historial de pedidos, del más reciente al más antiguo."""
+
+    if user.role == UserRole.MESERO:
+        return repo.listar_pedidos_por_mesero(db, user.id)
 
     if user.role in ROLES_STAFF:
         return repo.listar_todos_los_pedidos(db)

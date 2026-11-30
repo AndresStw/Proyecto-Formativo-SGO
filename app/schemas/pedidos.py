@@ -1,8 +1,9 @@
 """
 Esquemas de pedidos (EP-03).
 
-El cliente envía modalidad, método de pago, dirección, plato, cantidad y
-observaciones. El usuario autenticado se toma del token JWT.
+- El mesero crea pedidos presenciales: modalidad "Mesa" o "Para llevar".
+- El cliente crea pedidos en línea a domicilio.
+El usuario autenticado se toma del token JWT.
 """
 
 from datetime import datetime
@@ -16,28 +17,62 @@ from app.domain.enums.pedidos import (
 )
 
 
-class PedidoCreate(BaseModel):
-    """Datos para confirmar un pedido."""
+class PedidoLocalCreate(BaseModel):
+    """Datos para un pedido presencial creado por el mesero."""
 
     modalidad: ModalidadPedidoNombre
     metodo_pago: MetodoPagoPedido
-    direccion_entrega: str | None = Field(default=None, max_length=255)
+    id_mesa: int | None = Field(default=None, gt=0)
     id_plato: int = Field(gt=0)
     cantidad: int = Field(ge=1, le=50)
     observaciones: str | None = Field(default=None, max_length=255)
 
     @model_validator(mode="after")
-    def validar_pedido(self) -> "PedidoCreate":
-        direccion = (self.direccion_entrega or "").strip()
+    def validar_pedido_local(self) -> "PedidoLocalCreate":
+        if self.modalidad not in (
+            ModalidadPedidoNombre.MESA,
+            ModalidadPedidoNombre.PARA_LLEVAR,
+        ):
+            raise ValueError(
+                "Un pedido presencial solo puede ser de mesa o para llevar."
+            )
 
-        if self.modalidad == ModalidadPedidoNombre.DOMICILIO:
-            if not direccion:
+        if self.modalidad == ModalidadPedidoNombre.MESA:
+            if self.id_mesa is None:
                 raise ValueError(
-                    "La dirección de entrega es obligatoria para domicilios."
+                    "La mesa es obligatoria para pedidos de mesa."
                 )
-            self.direccion_entrega = direccion
         else:
-            self.direccion_entrega = None
+            self.id_mesa = None
+
+        observaciones = (self.observaciones or "").strip()
+        self.observaciones = observaciones or None
+
+        return self
+
+
+class PedidoDomicilioCreate(BaseModel):
+    """Datos para un pedido en línea a domicilio creado por el cliente."""
+
+    metodo_pago: MetodoPagoPedido
+    direccion_entrega: str = Field(min_length=1, max_length=255)
+    id_plato: int = Field(gt=0)
+    cantidad: int = Field(ge=1, le=50)
+    observaciones: str | None = Field(default=None, max_length=255)
+
+    @model_validator(mode="after")
+    def validar_pedido_domicilio(self) -> "PedidoDomicilioCreate":
+        direccion = self.direccion_entrega.strip()
+
+        if not direccion:
+            raise ValueError(
+                "La dirección de entrega es obligatoria para domicilios."
+            )
+
+        self.direccion_entrega = direccion
+
+        observaciones = (self.observaciones or "").strip()
+        self.observaciones = observaciones or None
 
         return self
 
@@ -49,8 +84,8 @@ class PedidoResponse(BaseModel):
     fecha_hora: datetime | None
     estado: str
     modalidad: str
-    id_usuario: int
-    id_mesero: int
+    id_usuario: int | None
+    id_mesero: int | None
     id_mesa: int | None
     id_plato: int | None
     cantidad: int

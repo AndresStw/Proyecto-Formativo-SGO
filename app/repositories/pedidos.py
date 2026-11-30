@@ -5,15 +5,13 @@ Solo consulta y guarda; las reglas de negocio están en
 app/services/pedidos.py.
 """
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.domain.enums.pedidos import EstadoPedidoNombre
-from app.domain.enums.user_role import UserRole
 from app.models.catalogos import Estado_Pedido, MetodoPago, Plato, modalidadPedido
 from app.models.mesa import Mesa
 from app.models.pedido import Pedido
-from app.models.user import User
 
 
 ESTADOS_ACTIVOS = (
@@ -55,37 +53,16 @@ def get_plato_por_id(db: Session, id_plato: int) -> Plato | None:
     )
 
 
-def get_mesero_disponible(db: Session) -> User | None:
-    """Primer mesero activo sin pedidos en curso."""
-    estados_activos = select(Estado_Pedido.id_estado).where(
-        Estado_Pedido.nombre_estado.in_(ESTADOS_ACTIVOS)
-    )
-    meseros_ocupados = select(Pedido.id_mesero).where(
-        Pedido.id_estado.in_(estados_activos)
-    )
+def get_mesa_por_id(
+    db: Session, mesa_id: int, *, bloquear: bool = False
+) -> Mesa | None:
+    """Busca una mesa por su id, opcionalmente bloqueando la fila."""
+    consulta = select(Mesa).where(Mesa.id_mesa == mesa_id)
 
-    return db.scalar(
-        select(User)
-        .where(
-            User.role == UserRole.MESERO,
-            User.is_active.is_(True),
-            User.id.not_in(meseros_ocupados),
-        )
-        .order_by(User.id)
-        .limit(1)
-        .with_for_update()
-    )
+    if bloquear:
+        consulta = consulta.with_for_update()
 
-
-def get_mesa_disponible(db: Session) -> Mesa | None:
-    """Primera mesa libre."""
-    return db.scalar(
-        select(Mesa)
-        .where(func.lower(Mesa.estado) == "libre")
-        .order_by(Mesa.id_mesa)
-        .limit(1)
-        .with_for_update()
-    )
+    return db.scalar(consulta)
 
 
 def _cargar_relaciones():
@@ -115,6 +92,20 @@ def listar_pedidos_por_usuario(db: Session, id_usuario: int) -> list[Pedido]:
         db.scalars(
             select(Pedido)
             .where(Pedido.id_usuario == id_usuario)
+            .order_by(Pedido.fecha_hora.desc(), Pedido.id_pedido.desc())
+            .options(*_cargar_relaciones())
+        ).all()
+    )
+
+
+def listar_pedidos_por_mesero(
+    db: Session, id_mesero: int
+) -> list[Pedido]:
+    """Pedidos creados por un mesero, del más reciente al más antiguo."""
+    return list(
+        db.scalars(
+            select(Pedido)
+            .where(Pedido.id_mesero == id_mesero)
             .order_by(Pedido.fecha_hora.desc(), Pedido.id_pedido.desc())
             .options(*_cargar_relaciones())
         ).all()

@@ -40,7 +40,7 @@ Ejecutar-Paso "Mostrando historial de migraciones (alembic history)..." { alembi
 
 # 5. Ejecutar scripts de inicialización (seeds y super admin)
 # Nota: Verifica si tu archivo se llama create_super_admin.py o es un módulo (-m)
-Ejecutar-Paso "Creando Super Admin..." { python creat   e_super_admin.py }
+Ejecutar-Paso "Creando Super Admin..." { python create_super_admin.py }
 Ejecutar-Paso "Ejecutando seed_pedidos..." { python -m scripts.seed_pedidos }
 Ejecutar-Paso "Ejecutando seed_datos_pedidos..." { python -m scripts.seed_datos_pedidos }
 

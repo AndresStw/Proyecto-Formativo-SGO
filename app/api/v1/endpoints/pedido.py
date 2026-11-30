@@ -1,14 +1,19 @@
 """
 Rutas de pedidos (EP-03).
-POST  /pedidos                 -> crear pedido (usuario del token, mesero y mesa automáticos)
-GET   /pedidos                 -> historial de todos los pedidos
+POST  /pedidos/local           -> pedido presencial creado por un MESERO
+POST  /pedidos/domicilio       -> pedido en línea creado por un CLIENTE
+GET   /pedidos                 -> historial de pedidos
 PATCH /pedidos/{id}/status     -> cambiar el estado de un pedido
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Path, status
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_current_user
+from app.api.dependencies import (
+    get_current_user,
+    require_cliente,
+    require_mesero,
+)
 from app.infrastructure.database.session import get_db
 from app.models.user import User
 from app.schemas import pedidos as schemas
@@ -22,8 +27,8 @@ router = APIRouter(prefix="/pedidos", tags=["Pedidos"])
 _STATUS_POR_ERROR = {
     pedido_service.PedidoNoEncontradoError: status.HTTP_404_NOT_FOUND,
     pedido_service.PlatoNoEncontradoError: status.HTTP_404_NOT_FOUND,
+    pedido_service.MesaNoEncontradaError: status.HTTP_404_NOT_FOUND,
     pedido_service.PlatoNoDisponibleError: status.HTTP_409_CONFLICT,
-    pedido_service.MeseroNoDisponibleError: status.HTTP_409_CONFLICT,
     pedido_service.MesaNoDisponibleError: status.HTTP_409_CONFLICT,
     pedido_service.TransicionInvalidaError: status.HTTP_409_CONFLICT,
     pedido_service.PermisoDenegadoError: status.HTTP_403_FORBIDDEN,
@@ -41,22 +46,46 @@ def _a_http(error: pedido_service.PedidoError) -> HTTPException:
     )
 
 
-# ---------- RF-CAR-07: POST /pedidos  ----------
+# ---------- Pedido presencial: POST /pedidos/local ----------
 
 @router.post(
-    "",
+    "/local",
     response_model=schemas.PedidoResponse,
     status_code=status.HTTP_201_CREATED,
 )
-def crear_pedido(
-    data: schemas.PedidoCreate,                          # cuerpo ya validado
-    db: Session = Depends(get_db),                       # sesión de base de datos
-    current_user: User = Depends(get_current_user),      # usuario del token JWT
+def crear_pedido_local(
+    data: schemas.PedidoLocalCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_mesero),
 ):
-    """Registra el pedido del usuario autenticado con estado Pendiente."""
+    """Registra un pedido presencial creado por el mesero autenticado."""
 
     try:
-        pedido = pedido_service.crear_pedido(db, current_user, data)
+        pedido = pedido_service.crear_pedido_local(db, current_user, data)
+    except pedido_service.PedidoError as error:
+        raise _a_http(error)
+
+    return schemas.PedidoResponse.desde_modelo(pedido)
+
+
+# ---------- Pedido en línea: POST /pedidos/domicilio ----------
+
+@router.post(
+    "/domicilio",
+    response_model=schemas.PedidoResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def crear_pedido_domicilio(
+    data: schemas.PedidoDomicilioCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_cliente),
+):
+    """Registra un pedido a domicilio creado por el cliente autenticado."""
+
+    try:
+        pedido = pedido_service.crear_pedido_domicilio(
+            db, current_user, data
+        )
     except pedido_service.PedidoError as error:
         raise _a_http(error)
 

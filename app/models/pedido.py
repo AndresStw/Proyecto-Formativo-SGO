@@ -15,9 +15,9 @@ class Pedido(Base):
     hora_entrega = Column(DateTime, nullable=True)
     direccion_entrega = Column(String(255), nullable=True)
 
-    id_mesero = Column("Mesero_id_mesero", Integer, ForeignKey("users.id"), nullable=False, index=True)
+    id_mesero = Column("Mesero_id_mesero", Integer, ForeignKey("users.id"), nullable=True, index=True)
     id_mesa = Column("Mesa_idMesa", Integer, ForeignKey("mesa.idMesa", ondelete="SET NULL"), nullable=True)
-    id_usuario = Column("users_id_users", Integer, ForeignKey("users.id"), nullable=False, index=True)
+    id_usuario = Column("users_id_users", Integer, ForeignKey("users.id"), nullable=True, index=True)
     id_metodo_pago = Column(
         "MetodoPago_idMetodoPago",
         Integer,
