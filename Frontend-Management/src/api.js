@@ -1,0 +1,38 @@
+import axios from "axios";
+
+const sessionKey = "sgo-management-token";
+export const storedToken = () => sessionStorage.getItem(sessionKey);
+export function storeToken(token) {
+  if (token) sessionStorage.setItem(sessionKey, token);
+  else sessionStorage.removeItem(sessionKey);
+}
+
+export const http = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api/v1",
+  timeout: 12000,
+});
+
+export function errorText(error) {
+  const data = error.response?.data;
+  if (typeof data?.detail === "string") return data.detail;
+  if (Array.isArray(data?.detail)) return data.detail.map((item) => item.msg).join(". ");
+  if (data?.errors) return Object.values(data.errors).flat().join(". ");
+  if (data?.message) return data.message;
+  if (axios.isAxiosError(error) && !error.response) return "No se recibió respuesta de FastAPI. Verifica la URL y la conexión.";
+  return error.message || "Ocurrió un error.";
+}
+
+export const roleNames = {
+  SUPER_ADMIN: "Superadministración",
+  ADMIN: "Administración",
+  MESERO: "Servicio de mesa",
+  COCINERO: "Cocina",
+  CAJERO: "Caja",
+};
+export const isStaff = (user) => Boolean(user?.is_active && Object.hasOwn(roleNames, user.role));
+export const isAdmin = (role) => ["SUPER_ADMIN", "ADMIN"].includes(role);
+export const runsKitchen = (role) => isAdmin(role) || role === "COCINERO";
+export const seesOrders = (role) => runsKitchen(role) || role === "MESERO";
+export const fullName = (user) =>
+  [user.first_name, user.second_name, user.last_name, user.second_last_name].filter(Boolean).join(" ");
+export const money = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 2 });

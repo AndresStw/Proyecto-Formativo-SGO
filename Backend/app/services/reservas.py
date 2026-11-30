@@ -1,5 +1,6 @@
 
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
@@ -8,9 +9,10 @@ from app.models.user import User
 from app.domain.enums.user_role import UserRole
 
 
+# ! Crear una reserva
 def crear_reserva(db: Session, datos, current_user: User):
 
-    # 1. Verificar que el usuario autenticado sea un cliente activo
+    # 1. Verificar que el usuario sea un cliente activo
     if (
         current_user.role != UserRole.CLIENTE
         or not current_user.is_active
@@ -36,31 +38,45 @@ def crear_reserva(db: Session, datos, current_user: User):
             "La cantidad de personas supera la capacidad de la mesa"
         )
 
-    # 5. Verificar que la fecha y hora sean futuras
+    
+    # 5. Construir fecha y hora de la reserva
+    zona_colombia = ZoneInfo("America/Bogota")
+
     fecha_hora_inicio = datetime.combine(
         datos.fecha,
         datos.hora
     )
 
-    if fecha_hora_inicio <= datetime.now():
+    # Si la hora recibida tiene zona horaria, convertirla a Colombia
+    if fecha_hora_inicio.tzinfo is not None:
+        fecha_hora_inicio = fecha_hora_inicio.astimezone(
+            zona_colombia
+        ).replace(tzinfo=None)
+
+    # Obtener la hora actual de Colombia sin zona horaria
+    ahora = datetime.now(zona_colombia).replace(tzinfo=None)
+
+
+    # 6. Verificar que la fecha y hora sean futuras
+    if fecha_hora_inicio <= ahora:
         raise ValueError(
             "La fecha y hora de la reserva deben ser futuras"
         )
 
-    # 6. Calcular duración de la reserva (2 horas)
+    # 7. Calcular duración de la reserva (2 horas)
     fecha_hora_fin = fecha_hora_inicio + timedelta(hours=2)
 
-    # 7. Consultar reservas existentes de esa mesa
+    # 8. Consultar reservas existentes
     reservas = reserva_repository.obtener_reservas_por_mesa_y_fecha(
         db,
         datos.mesa_id_mesa,
         datos.fecha
     )
 
-    # 8. Verificar que no existan cruces de horarios
+    # 9. Verificar cruces de horarios
     for reserva in reservas:
 
-        # Solo las reservas pendientes y confirmadas bloquean el horario
+        # Las reservas pendientes y confirmadas bloquean el horario
         if reserva.estado not in ["Pendiente", "Confirmada"]:
             continue
 
@@ -68,64 +84,102 @@ def crear_reserva(db: Session, datos, current_user: User):
             reserva.fecha,
             reserva.hora
         )
+
         reserva_fin = reserva_inicio + timedelta(hours=2)
 
-        if fecha_hora_inicio < reserva_fin and fecha_hora_fin > reserva_inicio:
+        if (
+            fecha_hora_inicio < reserva_fin
+            and fecha_hora_fin > reserva_inicio
+        ):
             raise ValueError(
                 "La mesa ya tiene una reserva en ese horario"
             )
 
-    # 9. Preparar los datos
+    # 10. Preparar los datos
     nuevos_datos = datos.model_dump()
-
-    # Asignar id al usuario autenticado
     nuevos_datos["cliente_id_cliente"] = current_user.id
 
-    # 10. Crear la reserva
-    nueva_reserva = reserva_repository.crear_reserva(
+    # 11. Crear la reserva
+    return reserva_repository.crear_reserva(
         db,
         nuevos_datos
     )
 
-    return nueva_reserva
 
-
-# ! Obtener el historial de reservas
+# ! Obtener historial de reservas
 def obtener_historial_reservas(db: Session):
     return reserva_repository.obtener_historial_reservas(db)
 
 
-# ! Filtrar por id
+# ! Obtener historial por cliente
 def obtener_historial_por_cliente(db: Session, cliente_id: int):
     return reserva_repository.obtener_historial_por_cliente(
-        db, cliente_id
+        db,
+        cliente_id
     )
 
 
 # ! Actualizar el estado de reserva
-def actualizar_estado_reserva(db: Session, reserva_id: int, nuevo_estado: str):
+def actualizar_estado_reserva(
+    db: Session,
+    reserva_id: int,
+    nuevo_estado: str
+):
 
     estados_permitidos = {
         "Pendiente": ["Confirmada", "Cancelada"],
-        "Confirmada": ["Cancelada", "Finalizada", "No asistió"],
-        "Cancelada": [],
+        "Confirmada": ["En curso", "Cancelada", "No asistió"],
+        "En curso": ["Finalizada"],
         "Finalizada": [],
+        "Cancelada": [],
         "No asistió": []
     }
 
-    reserva = reserva_repository.obtener_reserva_por_id(db, reserva_id)
+    # 1. Buscar la reserva
+    reserva = reserva_repository.obtener_reserva_por_id(
+        db,
+        reserva_id
+    )
 
     if not reserva:
         raise ValueError("La reserva no existe")
 
+    # 2. Validar el estado
     if nuevo_estado not in estados_permitidos:
         raise ValueError("El estado seleccionado no es válido")
 
+    # 3. Validar transición
     if nuevo_estado not in estados_permitidos[reserva.estado]:
         raise ValueError(
             f"No se puede cambiar de {reserva.estado} a {nuevo_estado}"
         )
 
+    # 4. Obtener la mesa asociada
+    mesa = reserva_repository.obtener_mesa(
+        db,
+        reserva.mesa_id_mesa
+    )
+
+    if not mesa:
+        raise ValueError("La mesa asociada a la reserva no existe")
+
+    # 5. Ocupar la mesa cuando la reserva inicia
+    if nuevo_estado == "En curso":
+
+        if mesa.estado.lower() != "libre":
+            raise ValueError(
+                "La mesa no está disponible para iniciar la reserva"
+            )
+
+        mesa.estado = "Ocupado"
+
+    # 6. Liberar la mesa cuando la reserva finaliza
+    elif nuevo_estado == "Finalizada":
+        mesa.estado = "libre"
+
+    # 7. Guardar los cambios
     return reserva_repository.actualizar_estado_reserva(
-        db, reserva_id, nuevo_estado
+        db,
+        reserva_id,
+        nuevo_estado
     )

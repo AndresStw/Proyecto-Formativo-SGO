@@ -8,7 +8,6 @@ export default function PlacingOrder() {
   const [carrito] = useState(() =>
     JSON.parse(localStorage.getItem("carrito") || "[]"),
   );
-  const [modalidad, setModalidad] = useState("Para llevar");
   const [pago, setPago] = useState("Efectivo");
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -34,10 +33,8 @@ export default function PlacingOrder() {
 
     try {
       await crearPedido({
-        modalidad,
         metodo_pago: pago,
-        direccion_entrega:
-          modalidad === "Domicilio" ? formulario.get("direccion").trim() : null,
+        direccion_entrega: formulario.get("direccion").trim(),
         id_plato: enlace.id_plato,
         cantidad,
         observaciones: formulario.get("observaciones").trim() || null,
@@ -76,28 +73,9 @@ export default function PlacingOrder() {
               {(enlace.precio * cantidad).toLocaleString("es-CO")} estimado
             </p>
             <label>
-              Modalidad
-              <select
-                className="form-select"
-                value={modalidad}
-                onChange={(e) => setModalidad(e.target.value)}
-              >
-                <option>Para llevar</option>
-                <option>Domicilio</option>
-                <option>Mesa</option>
-              </select>
+              Dirección de entrega
+              <input className="form-control" name="direccion" maxLength={255} required />
             </label>
-            {modalidad === "Domicilio" && (
-              <label>
-                Dirección de entrega
-                <input
-                  className="form-control"
-                  name="direccion"
-                  maxLength={255}
-                  required
-                />
-              </label>
-            )}
             <label>
               Método de pago
               <select

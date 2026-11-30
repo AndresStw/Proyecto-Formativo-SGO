@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.domain.enums.pedidos import EstadoPedidoNombre
 from app.models.catalogos import Estado_Pedido, MetodoPago, modalidadPedido
 from app.models.mesa import Mesa
-from app.models.pedido import Pedido
+from app.models.pedido import Pedido, Venta
 from app.models.plato import Plato
 
 
@@ -76,15 +76,28 @@ def _cargar_relaciones():
         selectinload(Pedido.mesa),
     )
 
+# Bloquear el pedido mientras se registra el pago,
+# para reductir el riesgos de cobrarlo dos veces
 
-def get_pedido_por_id(db: Session, pedido_id: int) -> Pedido | None:
-    """Trae un pedido completo por su id."""
-    return db.scalar(
+def get_pedido_por_id(
+    db: Session,
+    pedido_id: int,
+    *,
+    bloquear: bool = False,
+) -> Pedido | None:
+    """Trae un pedido completo por su id, opcionalmente bloqueando su fila."""
+
+    consulta = (
         select(Pedido)
         .where(Pedido.id_pedido == pedido_id)
         .options(*_cargar_relaciones())
         .execution_options(populate_existing=True)
     )
+
+    if bloquear:
+        consulta = consulta.with_for_update()
+
+    return db.scalar(consulta)
 
 
 def listar_pedidos_por_usuario(db: Session, id_usuario: int) -> list[Pedido]:
@@ -139,4 +152,36 @@ def listar_pedidos_pendientes(db: Session) -> list[Pedido]:
             .order_by(Pedido.fecha_hora.asc(), Pedido.id_pedido.asc())
             .options(*_cargar_relaciones())
         ).all()
+    )
+
+# Listar pedidos y enviar una notificación
+
+def listar_pedidos_listos(
+    db: Session, id_mesero: int | None = None
+) -> list[Pedido]:
+    """Lista los pedidos listos. Si recibe un mesero, filtra por su asignación."""
+
+    consulta = (
+        select(Pedido)
+        .join(Pedido.estado)
+        .where(
+            Estado_Pedido.nombre_estado == EstadoPedidoNombre.LISTO.value
+        )
+    )
+
+    if id_mesero is not None:
+        consulta = consulta.where(Pedido.id_mesero == id_mesero)
+
+    return list(
+        db.scalars(
+            consulta
+            .order_by(Pedido.fecha_hora.asc(), Pedido.id_pedido.asc())
+            .options(*_cargar_relaciones())
+        ).all()
+    )
+
+def get_venta_por_pedido(db: Session, pedido_id: int) -> Venta | None:
+    """Busca si un pedido ya tiene una venta registrada."""
+    return db.scalar(
+        select(Venta).where(Venta.idPedido == pedido_id)
     )

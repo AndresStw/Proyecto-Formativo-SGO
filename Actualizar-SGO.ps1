@@ -26,8 +26,8 @@ try {
     }
 
     if (-not (Test-Path -LiteralPath 'Backend/app/main.py' -PathType Leaf) -or
-        -not (Test-Path -LiteralPath 'Frontend/package.json' -PathType Leaf)) {
-        throw 'Faltan Backend/app/main.py o Frontend/package.json en la raiz.'
+        -not (Test-Path -LiteralPath 'Frontend-Customer/package.json' -PathType Leaf)) {
+        throw 'Faltan Backend/app/main.py o Frontend-Customer/package.json en la raiz.'
     }
 
     $refs = @(
@@ -45,9 +45,9 @@ try {
     }
 
     $frontendInicial = '49f5e5620326e846e93006a3d502753db68682a2'
-    if ((Test-Path -LiteralPath 'Frontend/src/api/apiClient.js') -and
-        (Test-Path -LiteralPath 'Frontend/src/services/reservas.js') -and
-        (Test-Path -LiteralPath 'Frontend/src/pages/RecuperarClave.jsx')) {
+    if ((Test-Path -LiteralPath 'Frontend-Customer/src/api/apiClient.js') -and
+        (Test-Path -LiteralPath 'Frontend-Customer/src/services/reservas.js') -and
+        (Test-Path -LiteralPath 'Frontend-Customer/src/pages/RecuperarClave.jsx')) {
         $frontendInicial = '0f2d45035cfc6f7f0f906d7ff7a2b49691de80d4'
     }
 
@@ -67,7 +67,7 @@ try {
             )
         }
         @{
-            Carpeta = 'Frontend'
+            Carpeta = 'Frontend-Customer'
             Remota = 'origin/feature/customer-experience-v4'
             Clave = 'sgo-sync.frontend-base'
             Base = $BaseFrontend

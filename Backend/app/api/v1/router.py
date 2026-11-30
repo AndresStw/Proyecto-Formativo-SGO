@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import catalogo, reservas
+from app.api.v1.endpoints import catalogo, inventario, reservas
 from app.api.v1.auth import router as auth_router
 from app.api.v1.endpoints.pedido import router as pedidos_router
 from app.api.v1.endpoints import mesa
@@ -21,3 +21,5 @@ api_router.include_router(reservas.router)
 
 # Mesa - ENDPOINT/ ROUTER
 api_router.include_router(mesa.router)
+
+api_router.include_router(inventario.router)

@@ -87,7 +87,7 @@ export async function listarPedidos(signal) {
 }
 
 export async function crearPedido(campos) {
-  const { data } = await api.post("/pedidos", campos, { requiereSesion: true });
+  const { data } = await api.post("/pedidos/domicilio", campos, { requiereSesion: true });
   return data;
 }
 

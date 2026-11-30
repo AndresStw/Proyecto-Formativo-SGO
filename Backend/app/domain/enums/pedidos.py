@@ -15,6 +15,7 @@ class EstadoPedidoNombre(str, Enum):
     LISTO = "Listo"
     ENTREGADO = "Entregado"
     CANCELADO = "Cancelado"
+    PAGADO = "Pagado"
 
 
 class MetodoPagoPedido(str, Enum):

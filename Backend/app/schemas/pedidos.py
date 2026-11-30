@@ -135,3 +135,9 @@ class PedidoStatusUpdate(BaseModel):
     """Cuerpo del PATCH: el nuevo estado."""
 
     estado: EstadoPedidoNombre
+
+
+class PedidoPagoCreate(BaseModel):
+    """Datos para registrar el pago de un pedido."""
+
+    metodo_pago: MetodoPagoPedido
