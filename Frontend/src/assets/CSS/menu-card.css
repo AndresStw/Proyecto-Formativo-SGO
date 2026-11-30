@@ -50,6 +50,15 @@
   font-weight: 600;
 }
 
+.menu-card-badge--agotado {
+  background: #6B7280;
+}
+
+.menu-card--agotado .menu-card-image img {
+  filter: grayscale(0.5);
+  opacity: 0.75;
+}
+
 .menu-card-body {
   padding: 0.6rem 0.7rem;
   flex: 1;
@@ -133,6 +142,13 @@
   background: var(--secondary-dark);
   transform: translateY(-1px);
   box-shadow: var(--shadow-sm);
+}
+
+.btn-agregar:disabled {
+  background: #9CA3AF;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 /* Adaptacion funional por ahora */

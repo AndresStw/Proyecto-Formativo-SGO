@@ -1,6 +1,8 @@
 import { api } from "../api/apiClient";
 import { menuData } from "../Components/menuData";
+import { resolverImagen } from "../utils/imagenes";
 import { getUser } from "./Auth";
+import { productoPorId } from "./catalogo";
 
 let enlaces = {};
 try {
@@ -10,6 +12,18 @@ try {
 }
 
 export function vinculoPlato(producto) {
+  const idPlato = Number(producto?.id_plato);
+  const precio = Number(producto?.precio);
+
+  if (
+    Number.isInteger(idPlato) &&
+    idPlato > 0 &&
+    Number.isFinite(precio) &&
+    precio >= 0
+  ) {
+    return { id_plato: idPlato, precio };
+  }
+
   const enlace = Object.hasOwn(enlaces, producto.nombre)
     ? enlaces[producto.nombre]
     : null;
@@ -22,7 +36,8 @@ export function vinculoPlato(producto) {
 }
 
 export function adaptarPedido(pedido) {
-  const plato = menuData.productos.find(
+  const platoApi = productoPorId(pedido.id_plato);
+  const platoLocal = menuData.productos.find(
     (producto) => vinculoPlato(producto)?.id_plato === pedido.id_plato,
   );
   const usuario = getUser();
@@ -46,14 +61,19 @@ export function adaptarPedido(pedido) {
     cliente: [usuario?.first_name, usuario?.last_name]
       .filter(Boolean)
       .join(" "),
-    imagen: plato?.imagen,
+    imagen: platoApi
+      ? resolverImagen(platoApi.imagen)
+      : platoLocal?.imagen,
     total: pedido.total,
     items:
       pedido.id_plato === null
         ? []
         : [
             {
-              nombre: plato?.nombre || `Plato #${pedido.id_plato}`,
+              nombre:
+                platoApi?.nombre ||
+                platoLocal?.nombre ||
+                `Plato #${pedido.id_plato}`,
               cantidad: pedido.cantidad,
               precio: pedido.precio_unitario,
             },

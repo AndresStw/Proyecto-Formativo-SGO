@@ -16,14 +16,20 @@ import { FaFire } from "react-icons/fa";
 import "../assets/CSS/menu-card.css";
 
 function MenuCard({ producto, onAgregar }) {
+  const noDisponible = producto.disponible === false;
   const imagenDefault = producto.imagen || "/assets/Img/platos/default.jpg";
+  const etiqueta = noDisponible ? "No disponible" : producto.badge;
 
   return (
-    <div className="menu-card">
+    <div className={`menu-card ${noDisponible ? "menu-card--agotado" : ""}`}>
       <div className="menu-card-image">
         <img src={imagenDefault} alt={producto.nombre} />
-        {producto.badge && (
-          <span className="menu-card-badge">{producto.badge}</span>
+        {etiqueta && (
+          <span
+            className={`menu-card-badge ${noDisponible ? "menu-card-badge--agotado" : ""}`}
+          >
+            {etiqueta}
+          </span>
         )}
       </div>
 
@@ -50,10 +56,14 @@ function MenuCard({ producto, onAgregar }) {
 
           <button
             className="btn-agregar"
-            disabled={!producto.pedidoDisponible}
+            disabled={noDisponible || !producto.pedidoDisponible}
             onClick={() => onAgregar(producto)}
           >
-            {producto.pedidoDisponible ? "Agregar" : "Pedido no disponible"}
+            {noDisponible
+              ? "No disponible"
+              : producto.pedidoDisponible
+                ? "Agregar"
+                : "Pedido no disponible"}
           </button>
         </div>
       </div>

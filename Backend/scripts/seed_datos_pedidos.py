@@ -13,8 +13,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.core.security import hash_password
 from app.domain.enums.user_role import UserRole
 from app.infrastructure.database.session import SessionLocal
-from app.models.catalogos import Plato, TipoPlato
+from app.models.catalogos import TipoPlato
 from app.models.mesa import Mesa
+from app.models.plato import Plato
 from app.models.user import User
 
 

@@ -1,25 +1,74 @@
 // src/pages/Menu.jsx
 
 /*
-    - Muestra productos agrupados por categorías
-    - Filtro por categoría y orden por precio
+    - Carga el menú desde la API y usa menuData.js como respaldo
+    - Filtro por categoría, orden por precio y búsqueda por nombre/ingrediente
     - Carrito lateral con toggle (minimizar/expandir)
     - Agregar productos al carrito (solo usuarios logueados)
     - Persistencia del carrito en localStorage
 */
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import MenuCard from "../Components/MenuCard";
-import { categorias, getProductosByCategoria } from "../Components/menuData";
+import {
+  categorias,
+  getProductosByCategoria,
+  menuData,
+} from "../Components/menuData";
+import { listarProductos } from "../services/catalogo";
 import { vinculoPlato } from "../services/pedidos";
+import { resolverImagen } from "../utils/imagenes";
 import "../assets/CSS/menu.css";
+
+function mapearProductoApi(producto) {
+  const local = menuData.productos.find(
+    (item) => item.nombre.toLowerCase() === producto.nombre.toLowerCase(),
+  );
+
+  return {
+    ...producto,
+    id: producto.id,
+    id_plato: producto.id,
+    imagen: resolverImagen(producto.imagen) || local?.imagen || "",
+    disponible: producto.disponible !== false,
+    pedidoDisponible: producto.disponible !== false,
+  };
+}
+
+function filtrarLocales(categoria, busqueda, orden) {
+  const termino = busqueda.trim().toLowerCase();
+
+  const filtrados = getProductosByCategoria(categoria)
+    .filter((producto) => {
+      if (!termino) return true;
+
+      const texto =
+        `${producto.nombre} ${producto.descripcion || ""}`.toLowerCase();
+      return texto.includes(termino);
+    })
+    .map((producto) => {
+      const enlace = vinculoPlato(producto);
+
+      return {
+        ...producto,
+        precio: enlace?.precio ?? producto.precio,
+        pedidoDisponible: Boolean(enlace),
+        disponible: true,
+      };
+    });
+
+  return [...filtrados].sort((a, b) =>
+    orden === "asc" ? a.precio - b.precio : b.precio - a.precio,
+  );
+}
 
 function Menu() {
   const [productos, setProductos] = useState([]);
-  const [productosFiltrados, setProductosFiltrados] = useState([]);
   const [categoriaActiva, setCategoriaActiva] = useState("todos");
+  const [busqueda, setBusqueda] = useState("");
   const [cargando, setCargando] = useState(true);
+  const [usandoRespaldo, setUsandoRespaldo] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [orden, setOrden] = useState("asc");
   const [carrito, setCarrito] = useState([]);
@@ -45,32 +94,43 @@ function Menu() {
     }
   }, [isLoggedIn]);
 
-  //Consume API  Local +Backend
   useEffect(() => {
-    const locales = getProductosByCategoria("todos").map((producto) => {
-      const enlace = vinculoPlato(producto);
-      return {
-        ...producto,
-        precio: enlace?.precio ?? producto.precio,
-        pedidoDisponible: Boolean(enlace),
-      };
-    });
-    setProductos(locales);
-    setCargando(false);
-  }, []);
+    const controller = new AbortController();
+    const retraso = busqueda ? 300 : 0;
 
-  useEffect(() => {
-    const filtrados =
-      categoriaActiva === "todos"
-        ? productos
-        : productos.filter((p) => p.categoria === categoriaActiva);
+    const temporizador = setTimeout(() => {
+      listarProductos({
+        categoria: categoriaActiva,
+        busqueda: busqueda.trim(),
+        orden,
+        signal: controller.signal,
+      })
+        .then((data) => {
+          if (controller.signal.aborted) return;
 
-    const ordenados = [...filtrados].sort((a, b) => {
-      return orden === "asc" ? a.precio - b.precio : b.precio - a.precio;
-    });
+          setProductos(data.map(mapearProductoApi));
+          setUsandoRespaldo(false);
+        })
+        .catch((error) => {
+          if (controller.signal.aborted || error.code === "ERR_CANCELED") {
+            return;
+          }
 
-    setProductosFiltrados(ordenados);
-  }, [categoriaActiva, productos, orden]);
+          setProductos(
+            filtrarLocales(categoriaActiva, busqueda, orden),
+          );
+          setUsandoRespaldo(true);
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setCargando(false);
+        });
+    }, retraso);
+
+    return () => {
+      clearTimeout(temporizador);
+      controller.abort();
+    };
+  }, [categoriaActiva, busqueda, orden]);
 
   const calcularTotal = (items) => {
     const totalCalculado = items.reduce((acc, item) => {
@@ -97,6 +157,8 @@ function Menu() {
       navigate("/login");
       return;
     }
+
+    if (producto.disponible === false) return;
 
     const carritoActual = JSON.parse(localStorage.getItem("carrito") || "[]");
     const existe = carritoActual.find((item) => item.id === producto.id);
@@ -162,6 +224,20 @@ function Menu() {
           </div>
 
           <div className="menu-controls">
+            <div className="menu-busqueda">
+              <i
+                className="fa-solid fa-magnifying-glass"
+                aria-hidden="true"
+              ></i>
+              <input
+                type="search"
+                value={busqueda}
+                onChange={(evento) => setBusqueda(evento.target.value)}
+                placeholder="Buscar por nombre o ingrediente..."
+                aria-label="Buscar platos por nombre o ingrediente"
+              />
+            </div>
+
             <div className="menu-filtros">
               {categorias.map((cat) => (
                 <button
@@ -173,6 +249,7 @@ function Menu() {
                 </button>
               ))}
             </div>
+
             <div className="menu-orden">
               <button className="btn-orden" onClick={handleOrdenar}>
                 <i className="fa-solid fa-arrow-up-wide-short me-1"></i>
@@ -181,15 +258,26 @@ function Menu() {
             </div>
           </div>
 
+          {usandoRespaldo && (
+            <div
+              className="alert alert-warning py-2 px-3 small"
+              role="status"
+            >
+              La API no respondió. Mostrando el menú local de respaldo.
+            </div>
+          )}
+
           <div
             className={`menu-grid ${isLoggedIn ? "grid-with-cart" : "grid-full"}`}
           >
-            {productosFiltrados.length === 0 ? (
+            {productos.length === 0 ? (
               <div className="text-center py-4">
-                <p className="text-muted">No hay productos en esta categoría</p>
+                <p className="text-muted">
+                  No hay platos que coincidan con la búsqueda
+                </p>
               </div>
             ) : (
-              productosFiltrados.map((producto) => (
+              productos.map((producto) => (
                 <MenuCard
                   key={producto.id}
                   producto={producto}

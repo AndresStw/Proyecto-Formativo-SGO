@@ -10,11 +10,11 @@ from app.domain.enums.user_role import UserRole
 from app.models.catalogos import (
     Estado_Pedido,
     MetodoPago,
-    Plato,
     TipoPlato,
     modalidadPedido,
 )
 from app.models.mesa import Mesa
+from app.models.plato import Plato
 from app.models.user import User
 
 

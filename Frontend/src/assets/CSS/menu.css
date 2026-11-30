@@ -86,6 +86,36 @@
   border-bottom: 1px solid #E5E7EB;
 }
 
+.menu-busqueda {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 1 1 240px;
+  max-width: 360px;
+  background: var(--bg-white);
+  border: 1px solid #E5E7EB;
+  border-radius: 16px;
+  padding: 0.3rem 0.75rem;
+  color: var(--text-gray);
+}
+
+.menu-busqueda i {
+  font-size: 0.75rem;
+}
+
+.menu-busqueda input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-dark);
+  font-size: 0.8rem;
+}
+
+.menu-busqueda input::placeholder {
+  color: var(--text-gray);
+}
+
 .menu-filtros {
   display: flex;
   gap: 0.5rem;
@@ -383,6 +413,10 @@
   .menu-controls {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .menu-busqueda {
+    max-width: none;
   }
 
   .menu-filtros {

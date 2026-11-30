@@ -9,9 +9,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.domain.enums.pedidos import EstadoPedidoNombre
-from app.models.catalogos import Estado_Pedido, MetodoPago, Plato, modalidadPedido
+from app.models.catalogos import Estado_Pedido, MetodoPago, modalidadPedido
 from app.models.mesa import Mesa
 from app.models.pedido import Pedido
+from app.models.plato import Plato
 
 
 ESTADOS_ACTIVOS = (

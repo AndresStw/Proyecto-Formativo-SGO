@@ -6,17 +6,18 @@ const imagenes = import.meta.glob(
 );
 
 /**
- * Convierte la ruta de la DB ("/assets/Img/platos/x.png")
- * en la URL real que Vite generó.
+ * Convierte la ruta de la DB ("/imagenes/platos/x.png" o
+ * "/assets/Img/platos/x.png") en la URL real que Vite generó.
  */
 export function resolverImagen(rutaDB) {
   if (!rutaDB) return "";
 
-  // "/assets/Img/platos/x.png" => "Img/platos/x.png"
-  const limpia = rutaDB.replace(/^\/?assets\//, "");
+  const limpia = String(rutaDB)
+    .replace(/\\/g, "/")
+    .replace(/^\/?(?:assets\/Img|assets|imagenes)\//i, "");
 
   // key que usa import.meta.glob (relativa a src/utils/)
-  const key = `../assets/${limpia}`;
+  const key = `../assets/Img/${limpia}`;
 
   return imagenes[key] || "";
 }

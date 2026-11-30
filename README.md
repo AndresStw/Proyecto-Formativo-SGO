@@ -58,6 +58,7 @@ Para preparar una base MySQL **vacía de pruebas**, crea primero la base en MySQ
 ```powershell
 .\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe -m scripts.seed_pedidos
+.\.venv\Scripts\python.exe -m scripts.seed_platos
 .\.venv\Scripts\python.exe -m scripts.seed_datos_pedidos
 ```
 
@@ -103,7 +104,8 @@ En el navegador, usa **F12 → Red** y filtra por `/api/v1`.
 | Prueba               | Resultado esperado                                                                                                                 |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Registrar un cliente | `POST /api/v1/auth/register` devuelve `201` y abre Menú.                                                                           |
-| Iniciar sesión       | `POST /api/v1/auth/login` devuelve `200`.                                                                                          |
+| Iniciar sesión      | `POST /api/v1/auth/login` devuelve `200`.                                                                                          |
+| Consultar menú      | `GET /api/v1/productos` devuelve `200` y los 21 platos cargados por `seed_platos`.                                                 |
 | Consultar perfil     | `GET /api/v1/auth/me` devuelve `200` y muestra los datos de la cuenta.                                                             |
 | Editar perfil        | Guarda una dirección. `PUT /api/v1/auth/me` devuelve `200` y el dato queda guardado al recargar.                                   |
 | Consultar pedidos    | `GET /api/v1/pedidos` devuelve `200`. Una cuenta nueva muestra su historial vacío.                                                 |

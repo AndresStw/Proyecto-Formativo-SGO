@@ -1,9 +1,9 @@
 # from app.models.usuario import Usuario
 # from app.models.cliente import Cliente
-from app.models.catalogos import TipoPlato, Plato, modalidadPedido, Estado_Pedido, MetodoPago
+from app.models.catalogos import TipoPlato, modalidadPedido, Estado_Pedido, MetodoPago
 # from app.models.roles import Administrador, Mesero, Cocinero, Cajero
 # from app.models.ubicacion import Direccion, Telefono
-# from app.models.plato import Plato
+from app.models.plato import Plato
 from app.models.mesa import Mesa
 from app.models.reservas import Reserva
 from app.models.pedido import Pedido, Detalle_Pedido, Venta
