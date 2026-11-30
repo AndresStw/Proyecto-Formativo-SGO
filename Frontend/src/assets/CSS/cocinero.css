@@ -1,0 +1,191 @@
+/* 
+   */
+
+.cocinero-container {
+  background: var(--bg-light);
+  min-height: 100vh;
+}
+
+.cocinero-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 0;
+  margin-bottom: 1.5rem;
+}
+
+.cocinero-titulo {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin-bottom: 0.25rem;
+}
+
+.cocinero-subtitulo {
+  color: var(--text-gray);
+  font-size: 1rem;
+}
+
+.cocinero-admin {
+  display: flex;
+  align-items: center;
+  font-weight: 500;
+  color: var(--text-gray);
+}
+
+.card-resumen {
+  background: var(--bg-white);
+  border-radius: var(--border-radius);
+  box-shadow: var(--shadow-sm);
+  padding: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  border-left: 4px solid;
+}
+
+.card-resumen i {
+  font-size: 2rem;
+}
+
+.card-resumen h3 {
+  font-size: 1.8rem;
+  font-weight: 700;
+  margin-bottom: 0;
+}
+
+.card-resumen p {
+  color: var(--text-gray);
+  margin-bottom: 0;
+}
+
+.cocinero-pedidos {
+  background: var(--bg-white);
+  border-radius: var(--border-radius);
+  box-shadow: var(--shadow-sm);
+  padding: 1.5rem;
+}
+
+.cocinero-pedidos-header {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #F1F5F9;
+}
+
+.cocinero-pedidos-header h5 {
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.cocinero-pedidos-header p {
+  color: var(--text-gray);
+  font-size: 0.9rem;
+  margin-bottom: 0;
+}
+
+.pedido-cocina {
+  background: #F8FAFC;
+  border-radius: var(--border-radius-sm);
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+  border: 1px solid #E5E7EB;
+  transition: all 0.3s ease;
+}
+
+.pedido-cocina:hover {
+  box-shadow: var(--shadow-sm);
+}
+
+.pedido-cocina-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.pedido-cocina-id {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.pedido-cocina-hora {
+  color: var(--text-gray);
+  font-size: 0.85rem;
+}
+
+.pedido-cocina-cliente {
+  color: var(--text-gray);
+  font-size: 0.9rem;
+  margin-bottom: 0.75rem;
+}
+
+.pedido-cocina-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.pedido-cocina-item {
+  background: white;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  border: 1px solid #E5E7EB;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pedido-cocina-notas {
+  font-size: 0.85rem;
+  color: var(--text-gray);
+  margin-bottom: 0.75rem;
+  padding: 0.5rem;
+  background: #FFF8E1;
+  border-radius: 8px;
+}
+
+.pedido-cocina-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 0.75rem;
+  border-top: 1px solid #E5E7EB;
+}
+
+.pedido-cocina-total {
+  font-size: 0.95rem;
+  color: var(--text-gray);
+}
+
+.pedido-cocina-total strong {
+  color: var(--text-dark);
+}
+
+@media (max-width: 768px) {
+  .cocinero-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .cocinero-titulo {
+    font-size: 1.5rem;
+  }
+
+  .card-resumen {
+    padding: 1rem;
+  }
+
+  .pedido-cocina {
+    padding: 1rem;
+  }
+
+  .pedido-cocina-footer {
+    flex-direction: column;
+    gap: 0.75rem;
+    align-items: stretch;
+  }
+}

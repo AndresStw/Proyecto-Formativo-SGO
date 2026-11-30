@@ -1,0 +1,189 @@
+/* 
+   pedidos.css - Sabor Caleño
+   Estilos de la pagina de pedidos y detalle de pedido
+    */
+
+.pedidos-container {
+  background: transparent;
+  min-height: 100vh;
+  padding: 1rem 0 3rem;
+}
+
+.pedidos-header {
+  text-align: center;
+  margin-bottom: 2.5rem;
+}
+
+.pedidos-titulo {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--secondary);
+  margin-bottom: 0.25rem;
+}
+
+.pedidos-subtitulo {
+  color: var(--text-gray);
+  font-size: 1.05rem;
+}
+
+.pedidos-vacio {
+  background: var(--bg-white);
+  border-radius: 20px;
+  padding: 3rem 2rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.pedidos-vacio i {
+  font-size: 4rem;
+  color: var(--text-light);
+}
+
+.pedido-detalle {
+  background: var(--bg-white);
+  border-radius: 20px;
+  box-shadow: var(--shadow-md);
+  padding: 1.5rem 2rem;
+  margin-top: 2rem;
+  animation: slideUp 0.4s ease;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pedido-detalle-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #F1F5F9;
+  margin-bottom: 1rem;
+}
+
+.pedido-detalle-header h4 {
+  font-weight: 600;
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.pedido-detalle-grid {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 1.5rem;
+}
+
+.pedido-detalle-info p {
+  margin-bottom: 0.35rem;
+  font-size: 0.9rem;
+  color: var(--text-gray);
+}
+
+.pedido-detalle-info p strong {
+  color: var(--text-dark);
+}
+
+.pedido-detalle-items h6 {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  font-size: 0.95rem;
+}
+
+.detalle-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid #F1F5F9;
+  font-size: 0.9rem;
+}
+
+.detalle-item-nombre {
+  flex: 1;
+  color: var(--text-dark);
+}
+
+.detalle-item-cantidad {
+  color: var(--text-gray);
+  margin: 0 0.5rem;
+}
+
+.detalle-item-precio {
+  font-weight: 500;
+  color: var(--text-dark);
+}
+
+.pedido-detalle-total {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 0.75rem;
+  border-top: 2px solid #F1F5F9;
+  margin-top: 0.5rem;
+}
+
+.pedido-detalle-total .fw-bold {
+  font-size: 1.5rem;
+  color: var(--secondary);
+}
+
+.pedido-detalle .badge {
+  padding: 0.4rem 1rem;
+  font-weight: 500;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 768px) {
+  .pedidos-titulo {
+    font-size: 1.5rem;
+  }
+
+  .pedidos-subtitulo {
+    font-size: 0.95rem;
+  }
+
+  .pedido-detalle {
+    padding: 1rem;
+  }
+
+  .pedido-detalle-grid {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .pedido-detalle-total {
+    justify-content: space-between;
+  }
+
+  .pedido-detalle-total .fw-bold {
+    font-size: 1.25rem;
+  }
+
+  .pedidos-vacio {
+    padding: 2rem 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .pedido-detalle {
+    padding: 0.75rem;
+  }
+
+  .pedido-detalle-header {
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: flex-start;
+  }
+
+  .detalle-item {
+    font-size: 0.8rem;
+  }
+}
