@@ -24,6 +24,8 @@ from app.models.user import User
 from app.models.user_session import UserSession
 
 
+
+
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
@@ -172,6 +174,22 @@ def require_staff(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="No tienes permisos para acceder a este recurso.",
+        )
+
+    return current_user
+
+
+# Funcion especial para el cajero
+
+def require_cajero(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Permitir el acceso únicamente al rol CAJERO."""
+
+    if current_user.role != UserRole.CAJERO:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tienes permisos para registrar pagos.",
         )
 
     return current_user

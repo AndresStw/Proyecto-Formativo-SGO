@@ -11,11 +11,14 @@ from app.models.inventario import Insumo, Inventario, Receta, DetalleReceta
 from app.models.user import User
 from app.models.user_session import UserSession
 from app.models.password_reset_token import PasswordResetToken
+from app.models.inventario import (
+    Insumo, Inventario, Receta, DetalleReceta, MovimientoInventario
+)
 
 __all__ = [
     "TipoPlato", "Plato", "modalidadPedido", "Estado_Pedido", "MetodoPago",
     "Mesa", "Reserva", "Pedido", "Detalle_Pedido", "Venta",
     "Insumo", "Inventario", "Receta", "DetalleReceta",
-    "User", "UserSession", "PasswordResetToken",
+    "User", "UserSession", "PasswordResetToken", "MovimientoInventario",
 ]
 

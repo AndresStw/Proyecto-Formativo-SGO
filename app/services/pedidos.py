@@ -1,3 +1,4 @@
+
 """
 Servicio de pedidos (EP-03).
 
@@ -16,10 +17,12 @@ from sqlalchemy.orm import Session
 
 from app.domain.enums.pedidos import EstadoPedidoNombre, ModalidadPedidoNombre
 from app.domain.enums.user_role import UserRole
-from app.models.pedido import Detalle_Pedido, Pedido
+from app.models.pedido import Detalle_Pedido, Pedido, Venta
 from app.models.user import User
 from app.repositories import pedidos as repo
 from app.schemas import pedidos as schemas
+from datetime import datetime
+from decimal import Decimal
 
 
 class PedidoError(Exception):
@@ -60,6 +63,13 @@ class PermisoDenegadoError(PedidoError):
 
 ROLES_STAFF = {UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.COCINERO}
 
+# Roles que reciben únicamente notificaciones.
+
+ROLES_NOTIFICACION = {
+    UserRole.MESERO,
+    UserRole.CAJERO,
+}
+
 TRANSICIONES: dict[EstadoPedidoNombre, set[EstadoPedidoNombre]] = {
     EstadoPedidoNombre.PENDIENTE: {
         EstadoPedidoNombre.EN_PREPARACION,
@@ -69,7 +79,13 @@ TRANSICIONES: dict[EstadoPedidoNombre, set[EstadoPedidoNombre]] = {
         EstadoPedidoNombre.LISTO,
         EstadoPedidoNombre.CANCELADO,
     },
-    EstadoPedidoNombre.LISTO: {EstadoPedidoNombre.ENTREGADO},
+    EstadoPedidoNombre.LISTO: {
+        EstadoPedidoNombre.PAGADO,
+        EstadoPedidoNombre.ENTREGADO,
+    },
+    EstadoPedidoNombre.PAGADO: {
+        EstadoPedidoNombre.ENTREGADO,
+    },
     EstadoPedidoNombre.ENTREGADO: set(),
     EstadoPedidoNombre.CANCELADO: set(),
 }
@@ -81,7 +97,7 @@ ESTADOS_QUE_LIBERAN_MESA = {
 
 
 def obtener_modalidad(db: Session, nombre: str):
-    """Busca la modalidad en la base de datos (Domicilio, Mesa, Para llevar)."""
+    """Busca una modalidad en la base de datos."""
 
     modalidad = repo.get_modalidad_por_nombre(db, nombre)
 
@@ -184,7 +200,7 @@ def crear_pedido_local(
     )
 
     pedido = Pedido(
-        id_usuario=None,
+        id_usuario= None,
         id_mesero=mesero.id,
         id_mesa=mesa.id_mesa if mesa else None,
         id_metodo_pago=metodo_pago.idMetodoPago,
@@ -307,7 +323,8 @@ def cambiar_estado(
 
     return repo.get_pedido_por_id(db, pedido.id_pedido)
 
-#RF-PD002 Historial de pedidos
+
+# RF-PED-01: Consultar pedidos pendientes.
 
 def listar_pedidos_pendientes(db: Session, user: User) -> list[Pedido]:
     """Lista los pedidos pendientes para cocina y administradores."""
@@ -318,3 +335,104 @@ def listar_pedidos_pendientes(db: Session, user: User) -> list[Pedido]:
         )
 
     return repo.listar_pedidos_pendientes(db)
+
+
+# RF-PED-03: Notificación de pedidos listos.
+
+def listar_pedidos_listos(db: Session, user: User) -> list[Pedido]:
+    """Lista los pedidos listos que puede consultar el mesero o cajero."""
+
+    if user.role not in ROLES_NOTIFICACION:
+        raise PermisoDenegadoError(
+            "No tienes permisos para consultar los pedidos listos."
+        )
+
+    if user.role == UserRole.MESERO:
+        return repo.listar_pedidos_listos(db, id_mesero=user.id)
+
+    return repo.listar_pedidos_listos(db)
+
+
+def registrar_pago(
+    db: Session,
+    cajero: User,
+    pedido_id: int,
+    metodo_pago: schemas.PedidoPagoCreate,
+) -> Pedido:
+    """Registra el pago de un pedido y cambia su estado a Pagado."""
+
+    # Solo el cajero puede registrar pagos.
+    if cajero.role != UserRole.CAJERO:
+        raise PermisoDenegadoError(
+            "Solo el cajero puede registrar pagos."
+        )
+
+    # Buscar y bloquear el pedido para evitar cobros simultáneos.
+    pedido = repo.get_pedido_por_id(
+        db, pedido_id, bloquear=True
+    )
+
+    if pedido is None:
+        raise PedidoNoEncontradoError("Pedido no encontrado.")
+
+    # El pedido debe estar listo para poder cobrarlo.
+    if pedido.estado.nombre_estado != EstadoPedidoNombre.LISTO.value:
+        raise TransicionInvalidaError(
+            "Solo se pueden cobrar pedidos que estén en estado Listo."
+        )
+
+    # Comprobar que el pedido no tenga una venta anterior.
+    if repo.get_venta_por_pedido(db, pedido_id) is not None:
+        raise TransicionInvalidaError(
+            "Este pedido ya tiene un pago registrado."
+        )
+
+    # Validar el método de pago.
+    metodo = _obtener_metodo_pago(db, metodo_pago.metodo_pago)
+
+    # Calcular el total usando los detalles del pedido.
+    total = sum(
+        (
+            Decimal(str(detalle.precio_unitario))
+            * detalle.cantidad
+        )
+        for detalle in pedido.detalles
+    )
+
+    if total <= 0:
+        raise TransicionInvalidaError(
+            "El total del pedido debe ser mayor que cero."
+        )
+
+    # Crear el registro de venta.
+    venta = Venta(
+        fecha=datetime.now(),
+        total=total,
+        idPedido=pedido.id_pedido,
+        idCajero=cajero.id,
+        idMetodoPago=metodo.idMetodoPago,
+    )
+
+    # Actualizar el pedido.
+    estado_pagado = repo.get_estado_por_nombre(
+        db, EstadoPedidoNombre.PAGADO.value
+    )
+
+    if estado_pagado is None:
+        raise CatalogoNoConfiguradoError(
+            "El estado 'Pagado' no existe en la base de datos."
+        )
+
+    pedido.id_metodo_pago = metodo.idMetodoPago
+    pedido.estado = estado_pagado
+
+    try:
+        db.add(venta)
+        db.commit()
+        db.refresh(pedido)
+
+    except SQLAlchemyError:
+        db.rollback()
+        raise
+
+    return repo.get_pedido_por_id(db, pedido.id_pedido)

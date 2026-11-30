@@ -8,13 +8,13 @@ from typing import Literal
 # Datos que recibe el Backend para crear una reserva
 class ReservaCreate(BaseModel):
 
-    mesa_id_mesa: int = Field(gt=0)
+    mesa_id_mesa: int = Field(gt=0) # mayor que 0
 
     fecha: date
 
     hora: time
 
-    cantidad_personas: int = Field(gt=0)
+    cantidad_personas: int = Field(gt=0) # mayor que 0
 
 
 # Datos que devuelve el Backend y guarda
@@ -43,6 +43,7 @@ class ReservaEstadoUpdate(BaseModel):
     estado: Literal[
         "Pendiente",
         "Confirmada",
+        "En curso",
         "Cancelada",
         "Finalizada",
         "No asistió"

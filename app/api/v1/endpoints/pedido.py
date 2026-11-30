@@ -36,6 +36,15 @@ _STATUS_POR_ERROR = {
 }
 
 
+from app.api.dependencies import (
+    get_current_user,
+    require_cliente,
+    require_mesero,
+    require_cajero,
+)
+
+
+
 def _a_http(error: pedido_service.PedidoError) -> HTTPException:
     """Convierte un error de negocio en una respuesta HTTP con su mensaje."""
     return HTTPException(
@@ -152,3 +161,125 @@ def pedidos_pendientes(
         schemas.PedidoResponse.desde_modelo(pedido)
         for pedido in pedidos
     ]
+
+
+# RF-PED-03: GET /pedidos/listos
+
+# RF-PED-03: Consultar pedidos listos
+
+@router.get(
+    "/listos",
+    response_model=list[schemas.PedidoResponse],
+    summary="Consultar pedidos listos",
+    description="""
+    Requisito funcional: RF-PED-03.
+
+    Roles autorizados: MESERO y CAJERO.
+
+    Descripción:
+    Permite consultar los pedidos que se encuentran en estado Listo.
+
+    Permisos:
+    - MESERO: consulta únicamente sus pedidos listos.
+    - CAJERO: consulta todos los pedidos listos.
+
+    Autenticación: JWT obligatoria.
+    """,
+    response_description="Lista de pedidos que se encuentran listos."
+)
+
+
+
+def pedidos_listos(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    ...
+def pedidos_listos(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Lista los pedidos listos para notificar al mesero o cajero."""
+
+    try:
+        pedidos = pedido_service.listar_pedidos_listos(
+            db, current_user
+        )
+    except pedido_service.PedidoError as error:
+        raise _a_http(error)
+
+    return [
+        schemas.PedidoResponse.desde_modelo(pedido)
+        for pedido in pedidos
+    ]
+
+# RF-PED-05: Registrar el pago de un pedido
+
+@router.post(
+    "/{pedido_id}/pagar",
+    response_model=schemas.PedidoResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Registrar el pago de un pedido",
+    description="""
+    Requisito funcional: RF-PED-05.
+
+    Roles autorizados: CAJERO.
+
+    Descripción:
+    Permite al cajero registrar el pago de un pedido que se encuentre
+    en estado Listo.
+
+    Funcionamiento:
+    - Recibe el identificador del pedido y el método de pago.
+    - Calcula automáticamente el total a partir de los detalles del pedido.
+    - Registra la venta con la fecha, el cajero autenticado y el método elegido.
+    - Actualiza el estado del pedido a Pagado.
+    - Impide registrar más de una venta para el mismo pedido.
+
+    Métodos de pago permitidos:
+    - Efectivo.
+    - Nequi.
+    - Daviplata.
+
+    Permisos:
+    - CAJERO: puede registrar pagos.
+    - Los demás roles reciben una respuesta 403 Forbidden.
+
+    Validaciones:
+    - El pedido debe existir.
+    - El pedido debe estar en estado Listo.
+    - El pedido no debe tener una venta registrada.
+
+    Autenticación: JWT obligatoria.
+    """,
+    response_description="Pedido actualizado con estado Pagado y su información de pago.",
+    responses={
+        403: {"description": "El usuario no tiene permisos para registrar pagos."},
+        404: {"description": "El pedido no existe."},
+        409: {"description": "El pedido no está listo o ya fue cobrado."},
+        503: {"description": "El catálogo de métodos de pago o estados no está configurado."},
+    },
+)
+
+def registrar_pago_pedido(
+    data: schemas.PedidoPagoCreate,
+    pedido_id: int = Path(
+        gt=0,
+        description="Identificador del pedido que se va a cobrar.",
+    ),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_cajero),
+):
+    """Registra el pago y cambia el estado del pedido a Pagado."""
+
+    try:
+        pedido = pedido_service.registrar_pago(
+            db,
+            current_user,
+            pedido_id,
+            data,
+        )
+    except pedido_service.PedidoError as error:
+        raise _a_http(error)
+
+    return schemas.PedidoResponse.desde_modelo(pedido)
