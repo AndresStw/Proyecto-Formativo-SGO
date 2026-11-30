@@ -25,6 +25,7 @@ class Pedido(Base):
         nullable=True,
         index=True,
     )
+
     id_modalidad = Column(
         "modalidadPedido_id_modalidad",
         Integer,
@@ -38,6 +39,8 @@ class Pedido(Base):
         nullable=False,
     )
 
+
+    # mesero = relationship("Mesero")
     mesa = relationship("Mesa")
     estado = relationship("Estado_Pedido")
     modalidad = relationship("modalidadPedido")
