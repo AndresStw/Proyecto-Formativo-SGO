@@ -11,11 +11,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import MenuCard from "../Components/MenuCard";
-import {
-  menuData,
-  categorias,
-  getProductosByCategoria,
-} from "../Components/menuData";
+import { categorias, getProductosByCategoria } from "../Components/menuData";
+import { vinculoPlato } from "../services/pedidos";
 import "../assets/CSS/menu.css";
 
 function Menu() {
@@ -50,39 +47,16 @@ function Menu() {
 
   //Consume API  Local +Backend
   useEffect(() => {
-    const productosLocales = getProductosByCategoria("todos");
-    setProductos(productosLocales);
-    setProductosFiltrados(productosLocales);
+    const locales = getProductosByCategoria("todos").map((producto) => {
+      const enlace = vinculoPlato(producto);
+      return {
+        ...producto,
+        precio: enlace?.precio ?? producto.precio,
+        pedidoDisponible: Boolean(enlace),
+      };
+    });
+    setProductos(locales);
     setCargando(false);
-
-    fetch("http://localhost:3000/productos")
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data) => {
-        if (!Array.isArray(data) || data.length === 0) return;
-
-        const productosAPI = data.map((p) => ({
-          ...p,
-          rating: p.rating || 4.5,
-          tiempo: p.tiempo || "30min",
-          calorias: p.calorias || "300",
-          imagen:
-            menuData.productos.find(
-              (local) => local.nombre.toLowerCase() === p.nombre.toLowerCase(),
-            )?.imagen || "",
-        }));
-
-        const nombresAPI = new Set(
-          productosAPI.map((p) => p.nombre.toLowerCase()),
-        );
-
-        // FIX: prefijo "local-" en el id
-        const localesExtra = productosLocales
-          .filter((p) => !nombresAPI.has(p.nombre.toLowerCase()))
-          .map((p) => ({ ...p, id: `local-${p.id}` }));
-
-        setProductos([...productosAPI, ...localesExtra]);
-      })
-      .catch(() => console.log("Usando datos locales (API no disponible)"));
   }, []);
 
   useEffect(() => {

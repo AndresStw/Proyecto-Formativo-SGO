@@ -50,9 +50,10 @@ function MenuCard({ producto, onAgregar }) {
 
           <button
             className="btn-agregar"
+            disabled={!producto.pedidoDisponible}
             onClick={() => onAgregar(producto)}
           >
-            <i className="fa-solid fa-plus me-1"></i> Agregar
+            {producto.pedidoDisponible ? "Agregar" : "Pedido no disponible"}
           </button>
         </div>
       </div>

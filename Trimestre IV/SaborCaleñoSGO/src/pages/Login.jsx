@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import logo from "../assets/Img/logos/logo.png";
 import { login } from "../services/Auth";
 import "../assets/CSS/global.css";
@@ -12,6 +12,7 @@ function Login() {
   const [cargando, setCargando] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -20,7 +21,7 @@ function Login() {
     try {
       await login(email.trim(), password);
       setPassword("");
-      navigate("/Perfil", { replace: true });
+      navigate(location.state?.from || "/perfil", { replace: true });
     } catch (err) {
       setError(err.message || "No fue posible iniciar sesión");
     } finally {
@@ -83,7 +84,9 @@ function Login() {
                   onClick={() => setShowPassword((visible) => !visible)}
                   aria-label="Mostrar u ocultar contraseña"
                 >
-                  <i className={`fa-solid ${showPassword ? "fa-lock-open" : "fa-lock"}`}></i>
+                  <i
+                    className={`fa-solid ${showPassword ? "fa-lock-open" : "fa-lock"}`}
+                  ></i>
                 </button>
               </div>
             </div>

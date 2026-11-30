@@ -17,7 +17,7 @@ import { PiShoppingCartSimpleFill } from "react-icons/pi";
 import { TbMessageChatbotFilled } from "react-icons/tb";
 import { FaPalette } from "react-icons/fa";
 import ThemeSelector from "./ThemeSelector";
-import { clearAuth } from "../services/Auth";
+import { logout } from "../services/Auth";
 
 function Header() {
   const location = useLocation();
@@ -26,9 +26,13 @@ function Header() {
 
   const token = localStorage.getItem("token");
 
-  const handleLogout = () => {
-    clearAuth();
-    navigate("/", { replace: true });
+  const handleLogout = async () => {
+    try {
+      await logout();
+      navigate("/", { replace: true });
+    } catch (error) {
+      alert(error.message);
+    }
   };
 
   const isActive = (path) => (location.pathname === path ? "active" : "");

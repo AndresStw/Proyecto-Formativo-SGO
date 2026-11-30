@@ -8,11 +8,11 @@ import "../assets/CSS/registro.css";
 
 function Registro() {
   const [nombre, setNombre] = useState("");
+  const [apellido, setApellido] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [telefono, setTelefono] = useState("");
   const [error, setError] = useState("");
-  const [exito, setExito] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
@@ -29,14 +29,15 @@ function Registro() {
     setCargando(true);
 
     try {
-      const data = await register({
-        nombre,
+      await register({
+        primerNombre: nombre.trim(),
+        primerApellido: apellido.trim(),
         email: email.trim(),
         password,
-        telefono,
+        telefono: telefono.trim(),
       });
+      navigate("/menu", { replace: true });
 
-      // 👇 TU LÓGICA: guardar token si el backend lo devuelve
       const token = data?.accessToken || data?.token;
       if (token) {
         localStorage.setItem("token", token); // o donde guardes tu sesión
@@ -45,7 +46,6 @@ function Registro() {
       setPassword("");
       setExito(true);
 
-      // 👇 TU LÓGICA: redirige a /menu si hay token, si no a /login
       setTimeout(() => {
         navigate(token ? "/menu" : "/login", { replace: true });
       }, 1200);
@@ -75,13 +75,6 @@ function Registro() {
             </div>
           )}
 
-          {exito && (
-            <div className="registro-exito" role="alert">
-              <i className="fa-solid fa-circle-check me-2"></i>
-              ¡Registro exitoso! Redirigiendo...
-            </div>
-          )}
-
           <form onSubmit={handleSubmit} className="registro-form">
             {/* Nombre */}
             <div className="form-group">
@@ -92,12 +85,25 @@ function Registro() {
                 <input
                   type="text"
                   className="capsule-input"
-                  placeholder="Nombre completo"
+                  placeholder="Primer nombre"
+                  maxLength={45}
                   value={nombre}
                   onChange={(e) => setNombre(e.target.value)}
                   required
                 />
               </div>
+            </div>
+
+            <div className="form-group input-capsule">
+              <input
+                className="capsule-input"
+                aria-label="Primer apellido"
+                placeholder="Primer apellido"
+                value={apellido}
+                onChange={(e) => setApellido(e.target.value)}
+                maxLength={45}
+                required
+              />
             </div>
 
             {/* Teléfono */}
@@ -112,6 +118,8 @@ function Registro() {
                   placeholder="Teléfono"
                   value={telefono}
                   onChange={(e) => setTelefono(e.target.value)}
+                  maxLength={15}
+                  required
                 />
               </div>
             </div>

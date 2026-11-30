@@ -2,58 +2,78 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "../assets/CSS/perfil.css";
+import { getProfile, logout, updateProfile } from "../services/Auth";
+import { listarPedidos } from "../services/pedidos";
 
 function Perfil() {
   const [user, setUser] = useState(null);
   const [pedidos, setPedidos] = useState([]);
   const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState("");
+  const [guardando, setGuardando] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      navigate("/login");
-      return;
-    }
+    const controller = new AbortController();
 
-    // Simular carga de datos del usuario
-    const userData = {
-      nombre: "Cliente Demo",
-      email: "cliente@saborcaleno.com",
-      telefono: "300 123 4567",
-      puntos: 150
-    };
-    setUser(userData);
+    Promise.all([
+      getProfile(controller.signal),
+      listarPedidos(controller.signal),
+    ])
+      .then(([perfil, historial]) => {
+        if (controller.signal.aborted) return;
+        setUser(perfil);
+        setPedidos(historial.slice(0, 3));
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        if (err.status === 401) {
+          navigate("/login", { replace: true, state: { from: "/perfil" } });
+        } else {
+          setError(err.message);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setCargando(false);
+      });
 
-    // Pedidos simulados
-    const pedidosData = [
-      {
-        id: "#1001",
-        fecha: "Hoy",
-        total: 25000,
-        estado: "En preparación"
-      },
-      {
-        id: "#1000",
-        fecha: "Ayer",
-        total: 32000,
-        estado: "Entregado"
-      },
-      {
-        id: "#999",
-        fecha: "15/08/2024",
-        total: 18000,
-        estado: "Entregado"
-      }
-    ];
-    setPedidos(pedidosData);
-    setCargando(false);
+    return () => controller.abort();
   }, [navigate]);
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    navigate("/");
-  };
+  async function handleLogout() {
+    try {
+      await logout();
+      navigate("/", { replace: true });
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function guardar(evento) {
+    evento.preventDefault();
+    if (guardando) return;
+
+    const campos = new FormData(evento.currentTarget);
+    setError("");
+    setGuardando(true);
+
+    try {
+      const perfilActualizado = await updateProfile({
+        first_name: campos.get("nombre").trim(),
+        last_name: campos.get("apellido").trim(),
+        address: campos.get("direccion").trim() || null,
+      });
+      setUser(perfilActualizado);
+    } catch (err) {
+      if (err.status === 401) {
+        navigate("/login", { replace: true, state: { from: "/perfil" } });
+      } else {
+        setError(err.message);
+      }
+    } finally {
+      setGuardando(false);
+    }
+  }
 
   if (cargando) {
     return (
@@ -68,42 +88,83 @@ function Perfil() {
   return (
     <div className="perfil-container">
       <div className="perfil-layout">
-        {/* Perfil usuario */}
         <div className="perfil-col">
           <div className="perfil-card">
             <div className="perfil-avatar">
               <i className="fa-solid fa-circle-user"></i>
             </div>
-            <h4 className="perfil-nombre">{user?.nombre}</h4>
+
+            <h4 className="perfil-nombre">
+              {[user?.first_name, user?.last_name].filter(Boolean).join(" ")}
+            </h4>
             <p className="perfil-email">{user?.email}</p>
 
-            <div className="perfil-puntos">
-              <i className="fa-solid fa-star" style={{ color: '#FFD700' }}></i>
-              <span>{user?.puntos} puntos</span>
-            </div>
+            {error && <p role="alert">{error}</p>}
 
-            <hr />
+            {user && (
+              <form className="vstack gap-2" onSubmit={guardar}>
+                <label>
+                  Primer nombre
+                  <input
+                    className="form-control"
+                    name="nombre"
+                    defaultValue={user.first_name}
+                    maxLength={45}
+                    required
+                  />
+                </label>
 
-            <div className="perfil-detalles">
-              <p>
-                {user?.telefono}
-              </p>
-            </div>
+                <label>
+                  Primer apellido
+                  <input
+                    className="form-control"
+                    name="apellido"
+                    defaultValue={user.last_name}
+                    maxLength={45}
+                    required
+                  />
+                </label>
+
+                <p>Teléfono {user.phone || "—"}</p>
+
+                <label>
+                  Dirección
+                  <input
+                    className="form-control"
+                    name="direccion"
+                    defaultValue={user.address || ""}
+                    maxLength={255}
+                  />
+                </label>
+
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={guardando}
+                >
+                  {guardando ? "Guardando…" : "Guardar perfil"}
+                </button>
+              </form>
+            )}
 
             <button
+              type="button"
               className="btn-outline-custom w-100 mt-3"
               onClick={handleLogout}
             >
-              <i className="fa-solid fa-right-from-bracket me-2"></i> Cerrar Sesión
+              <i className="fa-solid fa-right-from-bracket me-2"></i>
+              Cerrar sesión
             </button>
           </div>
         </div>
 
-        {/* Pedidos recientes */}
         <div className="pedidos-col">
           <div className="pedidos-card">
             <h5 className="pedidos-titulo">
-              <i className="fa-regular fa-clock me-2" style={{ color: 'var(--secondary)' }}></i>
+              <i
+                className="fa-regular fa-clock me-2"
+                style={{ color: "var(--secondary)" }}
+              ></i>
               Mis Pedidos Recientes
             </h5>
 
@@ -120,7 +181,9 @@ function Perfil() {
                 <tbody>
                   {pedidos.map((pedido) => (
                     <tr key={pedido.id}>
-                      <td><strong>{pedido.id}</strong></td>
+                      <td>
+                        <strong>{pedido.id}</strong>
+                      </td>
                       <td>{pedido.fecha}</td>
                       <td>${pedido.total.toLocaleString()}</td>
                       <td>{pedido.estado}</td>
@@ -131,7 +194,8 @@ function Perfil() {
             </div>
 
             <Link to="/pedidos" className="pedidos-ver-todos">
-              Ver todos los pedidos <i className="fa-solid fa-arrow-right ms-1"></i>
+              Ver todos los pedidos{" "}
+              <i className="fa-solid fa-arrow-right ms-1"></i>
             </Link>
           </div>
         </div>

@@ -8,7 +8,6 @@
 */
 
 import { useState, useEffect } from "react";
-import { resolverImagen } from "../utils/imagenes"; // NUEVO
 import "../assets/CSS/carrusel-pedidos.css";
 
 function CarruselPedidos({ pedidos, onSelect }) {
@@ -56,16 +55,16 @@ function CarruselPedidos({ pedidos, onSelect }) {
           >
             <div className="carrusel-card">
               <div className="carrusel-card-image">
-                <img
-                  src={resolverImagen(pedido.imagen)}
-                  alt={pedido.items?.[0]?.nombre || `Pedido #${pedido.id}`}
-                  onError={(e) => {
-                    // Fallback si la imagen no existe
-                    e.currentTarget.src = "";
-                    e.currentTarget.style.display = "none";
-                  }}
-                />
-                <span className={`carrusel-badge bg-${pedido.estadoBadge || "secondary"}`}>
+                {pedido.imagen && (
+                  <img
+                    src={pedido.imagen}
+                    alt={pedido.items[0]?.nombre || `Pedido #${pedido.id}`}
+                  />
+                )}
+
+                <span
+                  className={`carrusel-badge bg-${pedido.estadoBadge || "secondary"}`}
+                >
                   {pedido.estado}
                 </span>
               </div>

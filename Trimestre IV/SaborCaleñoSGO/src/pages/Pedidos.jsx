@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import CarruselPedidos from "../components/CarruselPedidos";
-import { authFetch, getUser } from "../services/Auth";
+import { Link, useNavigate } from "react-router-dom";
+import CarruselPedidos from "../Components/CarruselPedidos";
+import { cancelarPedido, listarPedidos } from "../services/pedidos";
 import "../assets/CSS/pedidos.css";
 
 function Pedidos() {
@@ -11,43 +11,63 @@ function Pedidos() {
   const [error, setError] = useState(null);
   const navigate = useNavigate();
 
+  const [cancelando, setCancelando] = useState(false);
+  const [errorAccion, setErrorAccion] = useState("");
+
   useEffect(() => {
-    const userEmail = getUser()?.email || localStorage.getItem("userEmail");
-    authFetch("/pedidos")
-      .then((response) => {
-        if (!response.ok) throw new Error("Error al cargar los pedidos");
-        return response.json();
-      })
+    const controller = new AbortController();
+    listarPedidos(controller.signal)
       .then((data) => {
-        const propios = userEmail
-          ? data.filter((pedido) => pedido.usuarioEmail === userEmail)
-          : [];
-        setPedidos(propios);
-        setPedidoSeleccionado(propios[0] || null);
+        if (controller.signal.aborted) return;
+        setPedidos(data);
+        setPedidoSeleccionado(data[0] || null);
       })
       .catch((err) => {
-        setError(err.message);
-        if (!localStorage.getItem("token"))
-          navigate("/login", { replace: true });
+        if (controller.signal.aborted) return;
+        if (err.status === 401) {
+          navigate("/login", { replace: true, state: { from: "/pedidos" } });
+        } else {
+          setError(err.message);
+        }
       })
-      .finally(() => setCargando(false));
+      .finally(() => {
+        if (!controller.signal.aborted) setCargando(false);
+      });
+    return () => controller.abort();
   }, [navigate]);
 
-  const getEstadoBadge = (estado) =>
-    ({
-      Entregado: "success",
-      "En preparación": "warning",
-      Pendiente: "warning",
-      Cancelado: "danger",
-      "En camino": "info",
-    })[estado] || "secondary";
-  if (cargando)
+  async function cancelar() {
+    if (cancelando) return;
+    setCancelando(true);
+    setErrorAccion("");
+
+    try {
+      const actualizado = await cancelarPedido(pedidoSeleccionado.id);
+      setPedidos((prev) =>
+        prev.map((p) => (p.id === actualizado.id ? actualizado : p)),
+      );
+      setPedidoSeleccionado((actual) =>
+        actual?.id === actualizado.id ? actualizado : actual,
+      );
+    } catch (err) {
+      if (err.status === 401) {
+        navigate("/login", { replace: true, state: { from: "/pedidos" } });
+      } else {
+        setErrorAccion(err.message);
+      }
+    } finally {
+      setCancelando(false);
+    }
+  }
+  if (cargando) {
     return (
       <div className="container text-center py-5">
         <div className="spinner-border text-warning" role="status"></div>
         <p>Cargando pedidos...</p>
       </div>
     );
+  }
+
   if (error)
     return (
       <div className="container text-center py-5">
@@ -88,11 +108,21 @@ function Pedidos() {
                 <div className="pedido-detalle-header">
                   <h4>Detalle del Pedido #{pedidoSeleccionado.id}</h4>
                   <span
-                    className={`badge bg-${getEstadoBadge(pedidoSeleccionado.estado)}`}
+                    className={`badge bg-${pedidoSeleccionado.estadoBadge}`}
                   >
                     {pedidoSeleccionado.estado}
                   </span>
                 </div>
+                {errorAccion && <p role="alert">{errorAccion}</p>}
+                {pedidoSeleccionado.estado === "Pendiente" && (
+                  <button
+                    className="btn btn-outline-danger"
+                    onClick={cancelar}
+                    disabled={cancelando}
+                  >
+                    {cancelando ? "Cancelando…" : "Cancelar pedido"}
+                  </button>
+                )}
                 <div className="pedido-detalle-grid">
                   <div className="pedido-detalle-info">
                     <p>
