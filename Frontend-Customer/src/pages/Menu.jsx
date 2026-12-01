@@ -16,7 +16,7 @@ import {
   getProductosByCategoria,
   menuData,
 } from "../Components/menuData";
-import { listarProductos } from "../services/catalogo";
+import { listarCategorias, listarProductos } from "../services/catalogo";
 import { vinculoPlato } from "../services/pedidos";
 import { resolverImagen } from "../utils/imagenes";
 import "../assets/CSS/menu.css";
@@ -65,6 +65,7 @@ function filtrarLocales(categoria, busqueda, orden) {
 
 function Menu() {
   const [productos, setProductos] = useState([]);
+  const [categoriasApi, setCategoriasApi] = useState(null);
   const [categoriaActiva, setCategoriaActiva] = useState("todos");
   const [busqueda, setBusqueda] = useState("");
   const [cargando, setCargando] = useState(true);
@@ -96,10 +97,29 @@ function Menu() {
 
   useEffect(() => {
     const controller = new AbortController();
+    listarCategorias(controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setCategoriasApi([
+            { id: "todos", label: "Todos" },
+            ...data.map((item) => ({
+              id: item.categoria,
+              label: item.nombre,
+            })),
+          ]);
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
     const retraso = busqueda ? 300 : 0;
 
     const temporizador = setTimeout(() => {
       listarProductos({
+        menuDelDia: true,
         categoria: categoriaActiva,
         busqueda: busqueda.trim(),
         orden,
@@ -116,9 +136,7 @@ function Menu() {
             return;
           }
 
-          setProductos(
-            filtrarLocales(categoriaActiva, busqueda, orden),
-          );
+          setProductos(filtrarLocales(categoriaActiva, busqueda, orden));
           setUsandoRespaldo(true);
         })
         .finally(() => {
@@ -239,15 +257,18 @@ function Menu() {
             </div>
 
             <div className="menu-filtros">
-              {categorias.map((cat) => (
-                <button
-                  key={cat.id}
-                  className={`btn-filter ${categoriaActiva === cat.id ? "active" : ""}`}
-                  onClick={() => handleFiltrar(cat.id)}
-                >
-                  {cat.label}
-                </button>
-              ))}
+              {(usandoRespaldo ? categorias : categoriasApi || categorias).map(
+                (cat) => (
+                  <button
+                    key={cat.id}
+                    className={`btn-filter ${categoriaActiva === cat.id ? "active" : ""}`}
+                    aria-pressed={categoriaActiva === cat.id}
+                    onClick={() => handleFiltrar(cat.id)}
+                  >
+                    {cat.label}
+                  </button>
+                ),
+              )}
             </div>
 
             <div className="menu-orden">
@@ -259,10 +280,7 @@ function Menu() {
           </div>
 
           {usandoRespaldo && (
-            <div
-              className="alert alert-warning py-2 px-3 small"
-              role="status"
-            >
+            <div className="alert alert-warning py-2 px-3 small" role="status">
               La API no respondió. Mostrando el menú local de respaldo.
             </div>
           )}

@@ -1,44 +1,42 @@
-# Sabor Caleño SGO · Pruebas locales en Develop
+# Sabor Caleño SGO · Desarrollo local
 
-Esta guía levanta FastAPI, React y MySQL en un equipo de desarrollo con Windows y PowerShell.
+En `Develop` ejecuto dos aplicaciones React con una API FastAPI y una base MySQL compartida.
 
-| Componente   | Carpeta     | URL local                    |
-| ------------ | ----------- | ---------------------------- |
-| API FastAPI  | `Backend/`  | `http://127.0.0.1:8000`      |
-| Swagger      | `Backend/`  | `http://127.0.0.1:8000/docs` |
-| SGO Customer | `Frontend-Customer/` | `http://127.0.0.1:5173`      |
-| SGO Management | `Frontend-Management/` | `http://127.0.0.1:5174` |
+| Servicio       | Carpeta                | URL                        |
+| -------------- | ---------------------- | -------------------------- |
+| FastAPI        | `Backend/`             | http://127.0.0.1:8000/docs |
+| SGO Customer   | `Frontend-Customer/`   | http://127.0.0.1:5173      |
+| SGO Management | `Frontend-Management/` | http://127.0.0.1:5174      |
 
-## Requisitos
+La [documentación técnica](DOCUMENTACION-SGO.md) explica los permisos, la integración y la función de cada archivo. La [matriz de aceptación](MATRIZ-ACEPTACION-SGO.md) cruza la implementación con los criterios de la rama `Documentation`.
 
-- Python con soporte para `venv`.
-- Node.js compatible con Vite y npm. Para la versión instalada en este proyecto, usa Node 20.19 o posterior dentro de la serie 20, o Node 22.12 o posterior.
-- MySQL local, por ejemplo el servicio MySQL de XAMPP.
-- La rama `Develop` activa y las carpetas `Backend`, `Frontend-Customer` y `Frontend-Management` en la raíz.
+## Preparación
+
+En Windows uso Git, PowerShell, Python 3.12, Node.js compatible con Vite 8 y un servidor MySQL 8 local. Vite 8 admite Node.js 20.19 o posterior dentro de la serie 20, o Node.js 22.12 o posterior.
+
+Desde la raíz del repositorio compruebo que estoy en `Develop` y que las tres aplicaciones están presentes.
 
 ```powershell
 git branch --show-current
-Test-Path ".\Backend\app\main.py"
-Test-Path ".\Frontend-Customer\package.json"
-Test-Path ".\Frontend-Customer\src\api\apiClient.js"
+Test-Path .\Backend\app\main.py
+Test-Path .\Frontend-Customer\package.json
+Test-Path .\Frontend-Management\package.json
 ```
 
-La salida esperada es `Develop` y tres valores `True`.
+Espero ver `Develop` y tres valores `True`. Conservo los dos frontends en la misma raíz porque Management comparte el logo, el favicon y la paleta de Customer.
 
-## Terminal 1 · Backend
+## Terminal 1 · FastAPI y MySQL
 
-Enciende MySQL en XAMPP. Desde la raíz del repositorio:
+Inicio MySQL y verifico que exista mi base de pruebas. Desde la raíz preparo el entorno del backend.
 
 ```powershell
 cd .\Backend
-
 if (-not (Test-Path ".\.env")) { Copy-Item ".\.env.example" ".\.env" }
 if (-not (Test-Path ".\.venv\Scripts\python.exe")) { python -m venv .venv }
-
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Edita `Backend/.env` con los datos de tu base local. Sustituye `USUARIO` y `CLAVE` por tus valores locales.
+Configuro mi conexión en `Backend/.env`. Sustituyo el usuario, la contraseña y el nombre de la base por los de mi entorno. Si la contraseña contiene caracteres reservados como `@`, los codifico para la URL de conexión.
 
 ```dotenv
 APP_ENV=development
@@ -47,31 +45,48 @@ CORS_ORIGINS=http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:5174,h
 PASSWORD_RESET_URL=http://127.0.0.1:5173/reset-password
 ```
 
-Si la base de desarrollo ya existe, puedes consultar su revisión de Alembic:
+### Migrar la base de pruebas
+
+Si la base ya existe, consulto su revisión de Alembic y respaldo los datos que quiero conservar.
 
 ```powershell
 .\.venv\Scripts\python.exe -m alembic current
 .\.venv\Scripts\python.exe -m alembic heads
 ```
 
-Para preparar una base MySQL **vacía de pruebas**, crea primero la base en MySQL, apunta `DATABASE_URL` a ella y ejecuta:
+En esta entrega, la revisión `c6d2a41ab938` agrega el menú diario, la disponibilidad de métodos de pago y el cierre de caja. En una base vacía o que ya siga el historial de Alembic, aplico las migraciones pendientes.
 
 ```powershell
 .\.venv\Scripts\python.exe -m alembic upgrade head
+```
+
+Si MySQL ya tiene tablas y `alembic current` sale vacío, reviso el historial de esa base antes de ejecutar el upgrade.
+
+### Preparar una base vacía
+
+Una vez migrada mi base de pruebas, cargo los datos desde `Backend/`.
+
+```powershell
 .\.venv\Scripts\python.exe -m scripts.seed_pedidos
 .\.venv\Scripts\python.exe -m scripts.seed_platos
 .\.venv\Scripts\python.exe -m scripts.seed_datos_pedidos
+.\.venv\Scripts\python.exe -m scripts.create_super_admin
+.\.venv\Scripts\python.exe -m scripts.seed_inventario
 ```
 
-Levanta FastAPI y deja esa terminal abierta:
+`create_super_admin` pide los datos y la contraseña en la terminal. Si ya tengo un `ADMIN` o `SUPER_ADMIN` activo, puedo inicializar el inventario con esa cuenta existente.
+
+### Arrancar FastAPI
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-## Terminal 2 · Frontend
+Dejo esta terminal abierta.
 
-Abre una segunda terminal en la raíz del repositorio:
+## Terminal 2 · SGO Customer
+
+Abro una terminal en la raíz del repositorio. Compruebo la API y su conexión a MySQL.
 
 ```powershell
 (Invoke-RestMethod "http://127.0.0.1:8000/health").status
@@ -79,109 +94,109 @@ Abre una segunda terminal en la raíz del repositorio:
 cd .\Frontend-Customer
 ```
 
-Los resultados esperados son `ok` y `connected`. `health/db` devuelve HTTP 200 incluso si la base está desconectada, así que revisa el valor de `database`.
+Espero `ok` y `connected`. `/health/db` responde con HTTP 200 también cuando la base está desconectada, así que reviso el valor de `database`.
 
-Crea `Frontend-Customer/.env.local` al lado de `package.json`:
+Creo o edito `Frontend-Customer/.env.local` junto a `package.json`.
 
 ```dotenv
 VITE_API_URL=http://127.0.0.1:8000/api/v1
-VITE_PLATOS_LOCAL={}
+VITE_MANAGEMENT_URL=http://127.0.0.1:5174
 ```
-
-El mapa vacío sirve para empezar con autenticación y perfil. Si `package.json` aún carece de Axios, ejecuta `npm install axios` una vez para actualizar las dependencias y el lockfile. Después instala, compila y arranca:
 
 ```powershell
 npm ci
-npm run build
 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Abre `http://127.0.0.1:5173`. Reinicia Vite cuando cambies `.env.local`.
-
-## Pruebas funcionales
-
-En el navegador, usa **F12 → Red** y filtra por `/api/v1`.
-
-| Prueba               | Resultado esperado                                                                                                                 |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Registrar un cliente | `POST /api/v1/auth/register` devuelve `201` y abre Menú.                                                                           |
-| Iniciar sesión      | `POST /api/v1/auth/login` devuelve `200`.                                                                                          |
-| Consultar menú      | `GET /api/v1/productos` devuelve `200` y los 21 platos cargados por `seed_platos`.                                                 |
-| Consultar perfil     | `GET /api/v1/auth/me` devuelve `200` y muestra los datos de la cuenta.                                                             |
-| Editar perfil        | Guarda una dirección. `PUT /api/v1/auth/me` devuelve `200` y el dato queda guardado al recargar.                                   |
-| Consultar pedidos    | `GET /api/v1/pedidos` devuelve `200`. Una cuenta nueva muestra su historial vacío.                                                 |
-| Crear reserva        | Abre `/reservas`, elige una mesa y una fecha futura. `POST /api/v1/reservas/` devuelve `201` y la reserva aparece en el historial. |
-| Cerrar sesión        | `POST /api/v1/auth/logout` devuelve `204`. Volver a Perfil lleva a Login.                                                          |
-
-### Probar un pedido real
-
-Consulta un plato del menú en tu MySQL de pruebas:
-
-```sql
-SELECT idPlato, nombre, precio, disponible
-FROM plato
-WHERE nombre = 'Sancocho de Gallina';
-```
-
-Si `disponible` es `1`, configura `VITE_PLATOS_LOCAL` con el `idPlato` y el precio de **tu consulta**. Por ejemplo, si tu resultado fue `2` y `22000`:
-
-```dotenv
-VITE_PLATOS_LOCAL={"Sancocho de Gallina":{"id_plato":2,"precio":22000}}
-```
-
-Reinicia Vite, agrega ese plato al carrito y confirma. El checkout admite un solo tipo de plato y entre 1 y 50 unidades. `POST /api/v1/pedidos/domicilio` debe devolver `201` y mostrar el pedido pendiente en el historial. Desde allí puedes cancelarlo mientras esté pendiente.
-
-### Pruebas automatizadas
-
-Desde `Backend/`, con la venv preparada:
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q
-```
-
-Desde `Frontend-Customer/`, con las dependencias instaladas:
-
-```powershell
-npm run build
-```
-
-## Errores comunes
-
-| Síntoma                                    | Qué comprobar                                                                                                         |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `npm` muestra `ENOENT` para `package.json` | Ejecuta el comando desde `Frontend-Customer/`.                                                                                 |
-| `/health/db` devuelve `disconnected`       | Revisa que MySQL esté encendido y que `Backend/.env` apunte a la base correcta.                                       |
-| El navegador muestra un error CORS         | Comprueba que la URL de Vite esté en `CORS_ORIGINS` y reinicia FastAPI si cambiaste el `.env`.                        |
-| La petición va al puerto `3000`            | Revisa `VITE_API_URL` y comprueba que `Frontend-Customer/src/services/Auth.js` use el cliente Axios de `src/api/apiClient.js`. |
-| El backend devuelve `401`                  | Inicia sesión de nuevo con una cuenta de pruebas.                                                                     |
-
-Mantén `Develop` activa durante las pruebas. Antes de cambiar de rama, detén ambos servidores con `Ctrl+C`. La opción **Limpieza completa** de Git Branch Manager usa `git stash --all`, por lo que también guarda y retira archivos ignorados de la carpeta seleccionada.
-
+Abro [SGO Customer](http://127.0.0.1:5173) con una cuenta de cliente. El catálogo de FastAPI provee el ID y el precio de cada plato para el checkout. `VITE_PLATOS_LOCAL` es un respaldo opcional para entradas del menú anterior que aún carezcan de un ID de la API.
 
 ## Terminal 3 · SGO Management
 
-Abre una terminal en la raíz. El backend de la terminal 1 atiende las dos aplicaciones. Añade el origen de Management al `CORS_ORIGINS` de tu `Backend/.env` existente y reinicia FastAPI si editaste ese archivo.
+Abro otra terminal en la raíz.
 
 ```powershell
 cd .\Frontend-Management
 if (-not (Test-Path ".\.env.local")) { Copy-Item ".\.env.example" ".\.env.local" }
 npm ci
-npm run build
 npm run dev
 ```
 
-Abre [SGO Management local](http://127.0.0.1:5174). Usa cuentas de personal de la base de prueba. Puedes crear la primera cuenta con `python -m scripts.create_super_admin` desde Backend y después crear meseros, cocineros, cajeros o administradores desde **Usuarios**.
+En `Frontend-Management/.env.local` verifico que `VITE_API_URL=http://127.0.0.1:8000/api/v1`. Abro [SGO Management](http://127.0.0.1:5174) con una cuenta de personal. Desde **Usuarios**, un administrador puede crear accesos de prueba para los demás roles. Si cambio la configuración de entorno, reinicio el proceso correspondiente.
 
-| Flujo | Rol | Verificación esperada |
-| --- | --- | --- |
-| Autenticación | Personal activo | `POST /api/v1/auth/login` devuelve 200 y muestra los módulos del rol. Una cuenta cliente no entra al panel. |
-| Pedido presencial | Mesero | `POST /api/v1/pedidos/local` devuelve 201. Para Mesa elige una mesa libre y un plato disponible. |
-| Cocina | Cocinero, administrador | `GET /api/v1/pedidos/pendientes` devuelve la cola. `PATCH /api/v1/pedidos/{id}/status` permite transiciones válidas. |
-| Mesas y reservas | Personal | Consulta el estado en ambos módulos y cámbialo. Administración también puede crear, editar y eliminar mesas según las reglas de FastAPI. |
-| Catálogo | Personal | `GET /api/v1/productos` y `GET /api/v1/categorias` cargan el menú y los filtros. |
-| Usuarios | Administrador | `GET /api/v1/auth/users` lista cuentas y `POST /api/v1/auth/users` crea personal. |
-| Pedido a domicilio | Cliente desde Customer | `POST /api/v1/pedidos/domicilio` devuelve 201 y Cocina ve el pedido pendiente. |
+## Si faltan datos de prueba
 
-Inventario, reportes y cobros quedan pendientes de sus contratos de API. El catálogo actual es de consulta.
+Con FastAPI corriendo, abro otra terminal en la raíz y entro a `Backend`. Ejecuto solo el comando del dato que falta y uso la misma configuración de base que Uvicorn.
 
-El archivo privado de conexión se guarda en `Backend/.env`. Si tu copia local todavía lo tiene en el índice, usa `git rm --cached -- Backend/.env` para conservar el archivo de trabajo y retirarlo del seguimiento.
+```powershell
+cd .\Backend
+```
+
+| Qué falta                                        | Comando desde `Backend/`                                     | Resultado                                                                                                                   |
+| ------------------------------------------------ | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| Modalidades, estados o métodos de pago iniciales | `& .\.venv\Scripts\python.exe -m scripts.seed_pedidos`       | Completa el catálogo de pedidos. Si un método ya existe y está inactivo, lo activo desde **Métodos de pago**.               |
+| Categorías y platos de ejemplo                   | `& .\.venv\Scripts\python.exe -m scripts.seed_platos`        | Carga el menú base y actualiza los platos que coincidan por nombre con `scripts/menuData.json`.                             |
+| Cuentas, mesas y algunos platos de prueba        | `& .\.venv\Scripts\python.exe -m scripts.seed_datos_pedidos` | Crea datos de ejemplo para pedidos y reservas. También puedo crear cuentas de personal desde **Usuarios**.                  |
+| Primera cuenta de superadministración            | `& .\.venv\Scripts\python.exe -m scripts.create_super_admin` | Pide los datos de la cuenta si aún no existe un `SUPER_ADMIN`.                                                              |
+| Inventario compartido                            | `& .\.venv\Scripts\python.exe -m scripts.seed_inventario`    | Crea el inventario y agrega los insumos iniciales que falten, con existencia cero. Conserva las existencias ya registradas. |
+
+### Inventario compartido
+
+Si Management muestra **No existe el inventario compartido del restaurante**, compruebo que exista un `ADMIN` o `SUPER_ADMIN` activo en la base de pruebas. Desde `Backend/` ejecuto:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.seed_inventario
+```
+
+Espero el mensaje **Carga del inventario finalizada**. Vuelvo a **Inventario → Actualizar** y compruebo que se habilite **Nuevo insumo**. Si el mensaje continúa, verifico que el script y Uvicorn estén conectados a la misma base MySQL.
+
+## Pruebas de integración
+
+Abro **F12 → Red** y filtro por `/api/v1`. Para comprobar los avisos en tiempo real, mantengo Cocina y Caja abiertas en pestañas distintas con sus cuentas correspondientes.
+
+| Flujo                  | Verificación                                                                                                                                                                                                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Cuenta de cliente      | Registro una cuenta, inicio sesión y guardo una dirección en el perfil. La dirección sigue visible al recargar.                                                                                                                                                                            |
+| Pedido desde Customer  | Agrego un tipo de plato y entre 1 y 50 unidades. Confirmo el pedido a domicilio. `POST /pedidos/domicilio` devuelve `201` y el historial muestra `Pendiente`.                                                                                                                              |
+| Cocina                 | Con `COCINERO`, paso el pedido a `En preparación`. Desde esa pestaña, pulso **Marcar listo**.                                                                                                                                                                                              |
+| Caja                   | Con `CAJERO`, compruebo que el pedido listo aparezca sin recargar. Cobro con un método activo. El pedido sale de la cola, Customer muestra `Pagado` al recargar y el reporte suma la venta. Dejo el cierre de caja para el final, porque bloquea los cobros restantes del día en esa base. |
+| Administración         | Ingreso con `ADMIN` o `SUPER_ADMIN` y abro `/admin`. Reviso las ventas, los pedidos activos, las reservas y las alertas. En **Reportes** consulto los cobros del día y del mes.                                                                                                            |
+| Catálogo y menú diario | Creo una categoría y un plato, los verifico en Customer y publico una selección desde **Menú diario**. Al inactivar un plato, queda fuera de las opciones disponibles para pedido.                                                                                                         |
+| Métodos y usuarios     | Agrego o desactivo un método y reviso las opciones en checkout. Edito una cuenta de prueba y la desactivo para comprobar que pierde su sesión. En **Accesos** verifico los inicios de sesión.                                                                                              |
+| Servicio de mesa       | Con `MESERO`, registro un pedido presencial. En **Pedidos → Listos** veo los pedidos listos de mi cuenta.                                                                                                                                                                                  |
+| Reservas y mesas       | Creo una reserva futura desde Customer. Con mesero o administración la consulto y confirmo en Management. Administración también puede crear y editar mesas.                                                                                                                               |
+| Inventario             | Creo un insumo con existencia `5` y mínimo `3`. Registro una salida de `3` y compruebo que queden `2` unidades y aparezca la alerta. Registro una entrada de `2` y verifico que queden `4` unidades, desaparezca la alerta y se vean ambos movimientos en el historial.                    |
+| Permisos y cierre      | Compruebo que Cliente carece de acceso a Management. Con Mesero abro `/inventario` y verifico la redirección al resumen. Al cerrar sesión, el token revocado devuelve `401` al consultar `/auth/me`.                                                                                       |
+
+### Pruebas automatizadas y compilación
+
+Desde la raíz ejecuto las pruebas del backend en su carpeta. La suite usa SQLite temporal y mantiene separada la base MySQL de las pruebas manuales.
+
+```powershell
+Push-Location .\Backend
+try {
+    .\.venv\Scripts\python.exe -m pytest -q
+} finally {
+    Pop-Location
+}
+```
+
+Con las dependencias instaladas, compilo ambos frontends desde la raíz.
+
+```powershell
+npm --prefix .\Frontend-Customer run build
+npm --prefix .\Frontend-Management run build
+```
+
+## Actualización y errores comunes
+
+`git pull --ff-only origin Develop` incorpora commits publicados en la rama. `Actualizar-SGO.ps1` sincroniza cambios de las ramas de origen de Backend y Customer hacia sus carpetas de integración **si la base configurada coincide**. Los cambios a Management se incorporan directamente en `Develop`. Si el script indica que un parche no aplica, reviso `git status`, el archivo indicado y la base antes de reintentar.
+
+| Síntoma                       | Qué reviso                                                                |
+| ----------------------------- | ------------------------------------------------------------------------- |
+| `ENOENT` al ejecutar npm      | Verifico que esté en la carpeta del frontend con su `package.json`.       |
+| `database: disconnected`      | Reviso MySQL, el puerto y `DATABASE_URL` en `Backend/.env`.               |
+| Error CORS                    | Comparo el origen exacto de Vite con `CORS_ORIGINS` y reinicio FastAPI.   |
+| `401` o `403`                 | Compruebo que la sesión siga activa y que el rol tenga permiso.           |
+| Inventario compartido ausente | Sigo el [procedimiento de inventario compartido](#inventario-compartido). |
+
+Los archivos `.env` y `.env.local` son privados y están ignorados por Git. Antes de usar Git Branch Manager detengo los tres procesos con `Ctrl+C`. Si la opción de limpieza usa `git stash --all`, también puede guardar y retirar archivos ignorados.

@@ -17,10 +17,12 @@ from sqlalchemy.orm import Session
 
 from app.domain.enums.pedidos import EstadoPedidoNombre, ModalidadPedidoNombre
 from app.domain.enums.user_role import UserRole
+from app.core.horario import ZONA_RESTAURANTE
 from app.models.pedido import Detalle_Pedido, Pedido, Venta
 from app.models.user import User
 from app.repositories import pedidos as repo
 from app.schemas import pedidos as schemas
+from app.services.caja import CajaCerradaError, bloquear_caja_abierta
 from datetime import datetime
 from decimal import Decimal
 
@@ -31,6 +33,10 @@ class PedidoError(Exception):
 
 class CatalogoNoConfiguradoError(PedidoError):
     """Faltan modalidades, estados o métodos de pago en la base de datos."""
+
+
+class MetodoPagoNoDisponibleError(PedidoError):
+    """El medio de pago no existe o está inactivo."""
 
 
 class PlatoNoEncontradoError(PedidoError):
@@ -80,7 +86,6 @@ TRANSICIONES: dict[EstadoPedidoNombre, set[EstadoPedidoNombre]] = {
         EstadoPedidoNombre.CANCELADO,
     },
     EstadoPedidoNombre.LISTO: {
-        EstadoPedidoNombre.PAGADO,
         EstadoPedidoNombre.ENTREGADO,
     },
     EstadoPedidoNombre.PAGADO: {
@@ -129,13 +134,10 @@ def _obtener_estado_inicial(db: Session):
 def _obtener_metodo_pago(db: Session, metodo):
     """Valida que el método de pago exista en el catálogo."""
 
-    metodo_pago = repo.get_metodo_pago_por_nombre(db, metodo.value)
+    metodo_pago = repo.get_metodo_pago_por_nombre(db, metodo.strip())
 
-    if metodo_pago is None:
-        raise CatalogoNoConfiguradoError(
-            f"El método de pago '{metodo.value}' no existe. "
-            "Ejecuta: python -m scripts.seed_pedidos"
-        )
+    if metodo_pago is None or not metodo_pago.activo:
+        raise MetodoPagoNoDisponibleError("Selecciona un método de pago activo.")
 
     return metodo_pago
 
@@ -189,6 +191,9 @@ def crear_pedido_local(
             raise MesaNoDisponibleError(
                 "La mesa seleccionada no está disponible."
             )
+
+        if mesa.mesero_id_mesero != mesero.id:
+            raise PermisoDenegadoError("La mesa no está asignada a tu cuenta.")
 
         mesa.estado = "ocupado"
 
@@ -252,6 +257,11 @@ def listar_pedidos_usuario(db: Session, user: User) -> list[Pedido]:
     if user.role == UserRole.MESERO:
         return repo.listar_pedidos_por_mesero(db, user.id)
 
+    if user.role == UserRole.COCINERO:
+        return repo.listar_todos_los_pedidos(
+            db, (EstadoPedidoNombre.PENDIENTE.value, EstadoPedidoNombre.EN_PREPARACION.value)
+        )
+
     if user.role in ROLES_STAFF:
         return repo.listar_todos_los_pedidos(db)
 
@@ -266,7 +276,15 @@ def cambiar_estado(
 ) -> Pedido:
     """Cambia el estado de un pedido si el usuario puede y la transición es válida."""
 
-    pedido = repo.get_pedido_por_id(db, pedido_id)
+    if nuevo_estado == EstadoPedidoNombre.PAGADO:
+        raise PermisoDenegadoError("El pago se registra desde Caja.")
+
+    if user.role == UserRole.COCINERO and nuevo_estado not in (
+        EstadoPedidoNombre.EN_PREPARACION, EstadoPedidoNombre.LISTO,
+    ):
+        raise PermisoDenegadoError("Cocina solo puede actualizar la preparación del pedido.")
+
+    pedido = repo.get_pedido_por_id(db, pedido_id, bloquear=True)
 
     if pedido is None:
         raise PedidoNoEncontradoError("Pedido no encontrado.")
@@ -376,9 +394,9 @@ def registrar_pago(
         raise PedidoNoEncontradoError("Pedido no encontrado.")
 
     # El pedido debe estar listo para poder cobrarlo.
-    if pedido.estado.nombre_estado != EstadoPedidoNombre.LISTO.value:
+    if pedido.estado.nombre_estado not in (EstadoPedidoNombre.LISTO.value, EstadoPedidoNombre.ENTREGADO.value):
         raise TransicionInvalidaError(
-            "Solo se pueden cobrar pedidos que estén en estado Listo."
+            "Solo se pueden cobrar pedidos listos o entregados."
         )
 
     # Comprobar que el pedido no tenga una venta anterior.
@@ -404,9 +422,15 @@ def registrar_pago(
             "El total del pedido debe ser mayor que cero."
         )
 
+    momento = datetime.now(ZONA_RESTAURANTE)
+    try:
+        bloquear_caja_abierta(db, momento.date())
+    except CajaCerradaError as error:
+        raise TransicionInvalidaError(str(error)) from error
+
     # Crear el registro de venta.
     venta = Venta(
-        fecha=datetime.now(),
+        fecha=momento.replace(tzinfo=None),
         total=total,
         idPedido=pedido.id_pedido,
         idCajero=cajero.id,

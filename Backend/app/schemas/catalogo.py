@@ -1,6 +1,9 @@
 """Esquemas del catálogo público de platos (EP-02)."""
 
-from pydantic import BaseModel
+from datetime import date
+from decimal import Decimal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.domain.catalogo import slug_categoria
 
@@ -68,3 +71,46 @@ class CategoriaResponse(BaseModel):
             nombre=tipo.nombre_tipo,
             categoria=slug_categoria(tipo.nombre_tipo),
         )
+
+
+class ProductoWrite(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    nombre: str = Field(min_length=1, max_length=45)
+    descripcion: str | None = Field(default=None, max_length=4000)
+    precio: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
+    disponible: bool = True
+    imagen: str | None = Field(default=None, max_length=255)
+    calorias: int | None = Field(default=None, ge=0)
+    tiempo: str | None = Field(default=None, max_length=20)
+    id_categoria: int = Field(gt=0)
+
+
+class CategoriaWrite(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    nombre: str = Field(min_length=1, max_length=45)
+
+
+class MetodoPagoWrite(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    nombre: str = Field(min_length=1, max_length=45)
+
+
+class MetodoPagoEstado(BaseModel):
+    activo: bool
+
+
+class MetodoPagoResponse(MetodoPagoWrite, MetodoPagoEstado):
+    id: int
+
+    @classmethod
+    def desde_modelo(cls, metodo):
+        return cls(id=metodo.idMetodoPago, nombre=metodo.metodo, activo=metodo.activo)
+
+
+class MenuDiarioWrite(BaseModel):
+    productos: list[int] = Field(min_length=1, max_length=500)
+
+
+class MenuDiarioResponse(BaseModel):
+    fecha: date
+    productos: list[int]

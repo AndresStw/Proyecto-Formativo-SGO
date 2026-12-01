@@ -12,6 +12,7 @@ from app.schemas.mesa import (
 from app.services import mesa as mesa_service
 from app.api.dependencies import get_current_user, require_admin, require_staff
 from app.models.user import User
+from app.domain.enums.user_role import UserRole
 
 
 router = APIRouter(prefix="/mesas", tags=["Mesas"])
@@ -42,7 +43,10 @@ def listar_mesas(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    return mesa_service.obtener_mesas(db)
+    mesas = mesa_service.obtener_mesas(db)
+    if current_user.role == UserRole.MESERO:
+        return [mesa for mesa in mesas if mesa.mesero_id_mesero == current_user.id]
+    return mesas
 
 
 # Consultar una mesa por su identificador
@@ -226,7 +230,12 @@ def cambiar_estado_mesa(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_staff)
 ):
+    if current_user.role not in (UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.MESERO):
+        raise HTTPException(status_code=403, detail="No tienes permisos para cambiar el estado de mesas.")
     try:
+        mesa = mesa_service.obtener_mesa_por_id(db, mesa_id)
+        if current_user.role == UserRole.MESERO and mesa.mesero_id_mesero != current_user.id:
+            raise HTTPException(status_code=403, detail="La mesa no está asignada a tu cuenta.")
         return mesa_service.actualizar_estado_mesa(
             db,
             mesa_id,

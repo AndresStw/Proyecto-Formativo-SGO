@@ -46,6 +46,7 @@ export function adaptarPedido(pedido) {
       Pendiente: "warning",
       "En preparación": "warning",
       Listo: "info",
+      Pagado: "success",
       Entregado: "success",
       Cancelado: "danger",
     }[pedido.estado] || "secondary";

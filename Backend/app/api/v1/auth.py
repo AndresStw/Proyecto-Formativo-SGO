@@ -7,12 +7,13 @@ import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import bearer_scheme, get_current_user, require_admin
 from app.core.config import get_settings
+from app.domain.enums.user_role import UserRole
 from app.infrastructure.database.session import get_db
 from app.models.user import User
 from app.models.user_session import UserSession
@@ -20,6 +21,7 @@ from app.schemas.auth import (
     AuthResponse,
     ForgotPasswordRequest,
     LoginRequest,
+    ManagedUserUpdateRequest,
     ProfileUpdateRequest,
     RegisterRequest,
     ResetPasswordRequest,
@@ -208,6 +210,14 @@ def _update_profile(
                 detail="El teléfono ya está registrado.",
             )
 
+    if "email" in updates:
+        updates["email"] = str(updates["email"]).strip().lower()
+        duplicate_email = db.scalar(
+            select(User.id).where(User.email == updates["email"], User.id != current_user.id)
+        )
+        if duplicate_email:
+            raise HTTPException(status_code=422, detail="El correo ya está registrado.")
+
     for field, value in updates.items():
         setattr(current_user, field, value.strip() if isinstance(value, str) else value)
 
@@ -218,12 +228,62 @@ def _update_profile(
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="El teléfono ya está registrado.",
+            detail="El correo o teléfono ya está registrado." if "email" in updates else "El teléfono ya está registrado.",
         ) from error
     except Exception:
         db.rollback()
         raise
     return current_user
+
+
+def _managed_user(db: Session, admin: User, user_id: int) -> User:
+    account = db.get(User, user_id, with_for_update=True)
+    if account is None:
+        raise HTTPException(status_code=404, detail="La cuenta no existe.")
+    if (
+        account.id == admin.id
+        or account.role == UserRole.SUPER_ADMIN
+        or (account.role == UserRole.ADMIN and admin.role != UserRole.SUPER_ADMIN)
+    ):
+        raise HTTPException(status_code=403, detail="Esta cuenta no se puede administrar desde aquí.")
+    return account
+
+
+@router.put("/users/{user_id}", response_model=UserResponse)
+def update_managed_user(
+    user_id: int,
+    data: ManagedUserUpdateRequest,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    return _update_profile(data, _managed_user(db, admin, user_id), db)
+
+
+@router.delete("/users/{user_id}", status_code=204)
+def deactivate_managed_user(
+    user_id: int,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    account = _managed_user(db, admin, user_id)
+    account.is_active = False
+    db.execute(update(UserSession).where(
+        UserSession.user_id == account.id, UserSession.is_active.is_(True)
+    ).values(is_active=False, revoked_at=datetime.now(timezone.utc).replace(tzinfo=None)))
+    db.commit()
+    return Response(status_code=204)
+
+
+@router.patch("/users/{user_id}/activar", response_model=UserResponse)
+def reactivate_managed_user(
+    user_id: int,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    account = _managed_user(db, admin, user_id)
+    account.is_active = True
+    db.commit()
+    return account
 
 
 @router.put("/me", response_model=UserResponse)

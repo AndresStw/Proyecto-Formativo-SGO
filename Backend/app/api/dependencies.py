@@ -36,6 +36,15 @@ def get_current_user(
     db: Session = Depends(get_db),
 ) -> User:
 
+    return validar_usuario(db, credentials, registrar_actividad=True)
+
+
+def validar_usuario(
+    db: Session,
+    credentials: HTTPAuthorizationCredentials | None,
+    *,
+    registrar_actividad: bool,
+) -> User:
     unauthorized = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="No autorizado. Inicia sesión nuevamente.",
@@ -110,7 +119,7 @@ def get_current_user(
         raise unauthorized
 
     # 9. Actualizar actividad como máximo cada 5 minutos.
-    if now - session_record.last_activity_at >= timedelta(minutes=5):
+    if registrar_actividad and now - session_record.last_activity_at >= timedelta(minutes=5):
         session_record.last_activity_at = now
         db.commit()
 

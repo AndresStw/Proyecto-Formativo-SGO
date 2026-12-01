@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import logo from "../assets/Img/logos/logo.png";
-import { login } from "../services/Auth";
+import { clearAuth, login, logout } from "../services/Auth";
 import "../assets/CSS/global.css";
 import "../assets/CSS/login.css";
 
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [esPersonal, setEsPersonal] = useState(false);
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -17,11 +18,18 @@ function Login() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setEsPersonal(false);
     setCargando(true);
     try {
-      await login(email.trim(), password);
+      const { user } = await login(email.trim(), password);
+      if (user.role !== "CLIENTE") {
+        await logout().catch(() => {});
+        clearAuth();
+        setEsPersonal(true);
+        return;
+      }
       setPassword("");
-      navigate(location.state?.from || "/perfil", { replace: true });
+      navigate(location.state?.from || "/menu", { replace: true });
     } catch (err) {
       setError(err.message || "No fue posible iniciar sesión");
     } finally {
@@ -48,6 +56,10 @@ function Login() {
               {error}
             </div>
           )}
+
+          {esPersonal && <p className="login-error" role="status">
+            Abre <a href={import.meta.env.VITE_MANAGEMENT_URL || "http://127.0.0.1:5174"}>SGO Management</a> para acceder con tu cuenta de personal.
+          </p>}
 
           <form onSubmit={handleSubmit} className="login-form">
             {/* Campo Correo: Ícono de usuario dentro de la bolita izquierda */}

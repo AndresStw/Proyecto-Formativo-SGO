@@ -402,3 +402,54 @@ def test_endpoint_anterior_de_pedidos_ya_no_crea(client, db_session):
     )
 
     assert response.status_code == 405
+
+
+def test_pedidos_listos_respeta_el_rol_y_el_mesero(client, db_session):
+    datos = _sembrar_catalogos(db_session)
+
+    personal = [
+        User(
+            first_name="Personal",
+            last_name=role.value,
+            email=f"{role.value.lower()}@example.com",
+            password_hash=hash_password(MESERO_PASSWORD),
+            role=role,
+            is_active=True,
+        )
+        for role in (UserRole.COCINERO, UserRole.CAJERO)
+    ]
+    db_session.add_all(personal)
+    db_session.commit()
+
+    cocina, caja = [
+        {"Authorization": f"Bearer {_login(client, user.email)}"}
+        for user in personal
+    ]
+    meseros = [
+        {"Authorization": f"Bearer {_login(client, user.email)}"}
+        for user in datos["meseros"]
+    ]
+    ids = []
+    for headers in meseros:
+        response = client.post(
+            "/api/v1/pedidos/local",
+            headers=headers,
+            json=_payload_local(datos["plato_disponible"].idPlato, modalidad="Para llevar"),
+        )
+        assert response.status_code == 201, response.text
+        ids.append(response.json()["id_pedido"])
+
+    for pedido_id in ids:
+        for estado in ("En preparación", "Listo"):
+            response = client.patch(
+                f"/api/v1/pedidos/{pedido_id}/status", headers=cocina, json={"estado": estado}
+            )
+            assert response.status_code == 200, response.text
+
+    path = "/api/v1/pedidos/listos"
+    for headers, expected in zip([*meseros, caja], [{ids[0]}, {ids[1]}, set(ids)]):
+        response = client.get(path, headers=headers)
+        assert response.status_code == 200, response.text
+        assert {pedido["id_pedido"] for pedido in response.json()} == expected
+
+    assert client.get(path, headers=cocina).status_code == 403

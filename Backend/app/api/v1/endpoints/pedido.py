@@ -28,6 +28,7 @@ _STATUS_POR_ERROR = {
     pedido_service.PedidoNoEncontradoError: status.HTTP_404_NOT_FOUND,
     pedido_service.PlatoNoEncontradoError: status.HTTP_404_NOT_FOUND,
     pedido_service.MesaNoEncontradaError: status.HTTP_404_NOT_FOUND,
+    pedido_service.MetodoPagoNoDisponibleError: 422,
     pedido_service.PlatoNoDisponibleError: status.HTTP_409_CONFLICT,
     pedido_service.MesaNoDisponibleError: status.HTTP_409_CONFLICT,
     pedido_service.TransicionInvalidaError: status.HTTP_409_CONFLICT,
@@ -163,8 +164,6 @@ def pedidos_pendientes(
     ]
 
 
-# RF-PED-03: GET /pedidos/listos
-
 # RF-PED-03: Consultar pedidos listos
 
 @router.get(
@@ -181,20 +180,13 @@ def pedidos_pendientes(
 
     Permisos:
     - MESERO: consulta únicamente sus pedidos listos.
-    - CAJERO: consulta todos los pedidos listos.
+    - CAJERO: consulta pedidos listos o entregados con pago pendiente.
 
     Autenticación: JWT obligatoria.
     """,
     response_description="Lista de pedidos que se encuentran listos."
 )
 
-
-
-def pedidos_listos(
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    ...
 def pedidos_listos(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -227,7 +219,7 @@ def pedidos_listos(
 
     Descripción:
     Permite al cajero registrar el pago de un pedido que se encuentre
-    en estado Listo.
+    en estado Listo o Entregado.
 
     Funcionamiento:
     - Recibe el identificador del pedido y el método de pago.
@@ -237,9 +229,7 @@ def pedidos_listos(
     - Impide registrar más de una venta para el mismo pedido.
 
     Métodos de pago permitidos:
-    - Efectivo.
-    - Nequi.
-    - Daviplata.
+    - Métodos activos publicados en GET /metodos-pago.
 
     Permisos:
     - CAJERO: puede registrar pagos.
@@ -247,7 +237,7 @@ def pedidos_listos(
 
     Validaciones:
     - El pedido debe existir.
-    - El pedido debe estar en estado Listo.
+    - El pedido debe estar en estado Listo o Entregado.
     - El pedido no debe tener una venta registrada.
 
     Autenticación: JWT obligatoria.

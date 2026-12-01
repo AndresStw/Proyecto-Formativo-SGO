@@ -31,8 +31,43 @@ export const roleNames = {
 };
 export const isStaff = (user) => Boolean(user?.is_active && Object.hasOwn(roleNames, user.role));
 export const isAdmin = (role) => ["SUPER_ADMIN", "ADMIN"].includes(role);
+export const isCashier = (role) => role === "CAJERO";
+export const canServeTables = (role) => isAdmin(role) || role === "MESERO";
 export const runsKitchen = (role) => isAdmin(role) || role === "COCINERO";
 export const seesOrders = (role) => runsKitchen(role) || role === "MESERO";
 export const fullName = (user) =>
   [user.first_name, user.second_name, user.last_name, user.second_last_name].filter(Boolean).join(" ");
 export const money = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 2 });
+
+export async function streamOrders(token, signal, onUpdate, onEndSession) {
+  const response = await fetch(`${http.defaults.baseURL.replace(/\/$/, "")}/pedidos/eventos`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: "text/event-stream" },
+    signal,
+  });
+  if (response.status === 401) {
+    onEndSession();
+    return;
+  }
+  if (!response.ok || !response.body) throw new Error("No fue posible conectar las actualizaciones de pedidos.");
+
+  let pending = "";
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  try {
+    while (!signal.aborted) {
+      const { value, done } = await reader.read();
+      if (done) return;
+      pending += value;
+      for (let boundary = pending.indexOf("\n\n"); boundary >= 0; boundary = pending.indexOf("\n\n")) {
+        const message = pending.slice(0, boundary);
+        pending = pending.slice(boundary + 2);
+        if (message.startsWith("event: sesion-expirada")) {
+          onEndSession();
+          return;
+        }
+        if (message.startsWith("data: ")) onUpdate(JSON.parse(message.slice(6)));
+      }
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+}

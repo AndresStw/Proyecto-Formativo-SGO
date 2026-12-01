@@ -142,6 +142,20 @@ class ProfileUpdateRequest(BaseModel):
         return self
 
 
+class ManagedUserUpdateRequest(ProfileUpdateRequest):
+    """Datos de contacto que puede editar administración."""
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    email: EmailAddress | None = Field(default=None, max_length=150)
+
+    @field_validator("email")
+    @classmethod
+    def reject_null_email(cls, value):
+        if value is None:
+            raise ValueError("El correo no puede quedar vacío.")
+        return value
+
+
 class ForgotPasswordRequest(BaseModel):
     email: EmailAddress
 

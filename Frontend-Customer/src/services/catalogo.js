@@ -11,6 +11,7 @@ export async function listarProductos({
   busqueda,
   orden,
   soloDisponibles,
+  menuDelDia,
   signal,
 } = {}) {
   const params = {};
@@ -19,6 +20,7 @@ export async function listarProductos({
   if (busqueda) params.busqueda = busqueda;
   if (orden) params.orden = orden;
   if (soloDisponibles) params.solo_disponibles = true;
+  if (menuDelDia) params.menu_del_dia = true;
 
   const { data } = await api.get("/productos", { params, signal });
 
@@ -33,5 +35,11 @@ export async function listarProductos({
 
 export async function listarCategorias(signal) {
   const { data } = await api.get("/categorias", { signal });
+  return data;
+}
+
+
+export async function listarMetodosPago(signal) {
+  const { data } = await api.get("/metodos-pago", { signal });
   return data;
 }

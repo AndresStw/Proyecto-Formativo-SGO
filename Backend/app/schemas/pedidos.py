@@ -12,7 +12,6 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.domain.enums.pedidos import (
     EstadoPedidoNombre,
-    MetodoPagoPedido,
     ModalidadPedidoNombre,
 )
 
@@ -21,7 +20,7 @@ class PedidoLocalCreate(BaseModel):
     """Datos para un pedido presencial creado por el mesero."""
 
     modalidad: ModalidadPedidoNombre
-    metodo_pago: MetodoPagoPedido
+    metodo_pago: str = Field(min_length=1, max_length=45)
     id_mesa: int | None = Field(default=None, gt=0)
     id_plato: int = Field(gt=0)
     cantidad: int = Field(ge=1, le=50)
@@ -54,7 +53,7 @@ class PedidoLocalCreate(BaseModel):
 class PedidoDomicilioCreate(BaseModel):
     """Datos para un pedido en línea a domicilio creado por el cliente."""
 
-    metodo_pago: MetodoPagoPedido
+    metodo_pago: str = Field(min_length=1, max_length=45)
     direccion_entrega: str = Field(min_length=1, max_length=255)
     id_plato: int = Field(gt=0)
     cantidad: int = Field(ge=1, le=50)
@@ -140,4 +139,4 @@ class PedidoStatusUpdate(BaseModel):
 class PedidoPagoCreate(BaseModel):
     """Datos para registrar el pago de un pedido."""
 
-    metodo_pago: MetodoPagoPedido
+    metodo_pago: str = Field(min_length=1, max_length=45)

@@ -23,9 +23,13 @@ def listar_productos(
     busqueda: str | None = None,
     orden: str | None = None,
     solo_disponibles: bool = False,
+    producto_ids: list[int] | None = None,
 ) -> list[Plato]:
     """Lista platos aplicando categoría, búsqueda, orden y disponibilidad."""
     consulta = _consulta_productos()
+
+    if producto_ids is not None:
+        consulta = consulta.where(Plato.idPlato.in_(producto_ids))
 
     if nombre_categoria:
         consulta = consulta.where(

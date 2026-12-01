@@ -27,14 +27,15 @@ def actualizar_estado_mesa(db: Session, mesa_id: int, nuevo_estado: str):
     estados_permitidos = [
         "libre",
         "ocupado",
+        "reservada",
         "fuera de servicio"
     ]
 
     if nuevo_estado not in estados_permitidos:
         raise ValueError("El estado de la mesa no es válido")
 
-    if mesa.estado == "fuera de servicio" and nuevo_estado == "ocupado":
-        raise ValueError("No se puede ocupar una mesa fuera de servicio")
+    if mesa.estado == "fuera de servicio" and nuevo_estado in ("ocupado", "reservada"):
+        raise ValueError("Una mesa fuera de servicio debe volver a estar libre primero")
 
     return mesa_repository.actualizar_estado_mesa(
         db,

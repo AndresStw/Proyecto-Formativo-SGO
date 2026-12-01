@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { crearPedido, vinculoPlato } from "../services/pedidos";
+import { listarMetodosPago } from "../services/catalogo";
 import "../assets/CSS/placing-order.css";
 
 export default function PlacingOrder() {
@@ -8,7 +9,23 @@ export default function PlacingOrder() {
   const [carrito] = useState(() =>
     JSON.parse(localStorage.getItem("carrito") || "[]"),
   );
-  const [pago, setPago] = useState("Efectivo");
+  const [pago, setPago] = useState("");
+  const [metodos, setMetodos] = useState([]);
+  const [cargandoMetodos, setCargandoMetodos] = useState(true);
+  const [errorMetodos, setErrorMetodos] = useState("");
+  useEffect(() => {
+    const controller = new AbortController();
+    listarMetodosPago(controller.signal).then((data) => {
+      if (controller.signal.aborted) return;
+      setMetodos(data);
+      setPago(data[0]?.nombre || "");
+    }).catch(() => {
+      if (!controller.signal.aborted) setErrorMetodos("No se pudieron cargar los métodos de pago. Recarga la página.");
+    }).finally(() => {
+      if (!controller.signal.aborted) setCargandoMetodos(false);
+    });
+    return () => controller.abort();
+  }, []);
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [resultadoIncierto, setResultadoIncierto] = useState(false);
@@ -25,7 +42,7 @@ export default function PlacingOrder() {
 
   async function confirmar(evento) {
     evento.preventDefault();
-    if (!puedeEnviar || enviando || resultadoIncierto) return;
+    if (!puedeEnviar || !pago || enviando || resultadoIncierto) return;
 
     const formulario = new FormData(evento.currentTarget);
     setError("");
@@ -81,11 +98,12 @@ export default function PlacingOrder() {
               <select
                 className="form-select"
                 value={pago}
+                disabled={!metodos.length}
+                required
                 onChange={(e) => setPago(e.target.value)}
               >
-                <option>Efectivo</option>
-                <option>Nequi</option>
-                <option>Daviplata</option>
+                {!metodos.length && <option value="">{cargandoMetodos ? "Cargando…" : "Sin métodos disponibles"}</option>}
+                {metodos.map((metodo) => <option key={metodo.id}>{metodo.nombre}</option>)}
               </select>
             </label>
             <label>
@@ -96,6 +114,7 @@ export default function PlacingOrder() {
                 maxLength={255}
               />
             </label>
+            {errorMetodos && <p role="alert">{errorMetodos}</p>}
             {error && <p role="alert">{error}</p>}
             {resultadoIncierto && (
               <p role="alert">
@@ -105,7 +124,7 @@ export default function PlacingOrder() {
             )}
             <button
               className="btn btn-primary"
-              disabled={enviando || resultadoIncierto}
+              disabled={!pago || enviando || resultadoIncierto}
             >
               {enviando ? "Enviando…" : "Confirmar pedido"}
             </button>

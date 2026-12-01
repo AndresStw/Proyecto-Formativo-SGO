@@ -7,6 +7,7 @@ class MesaResponse(BaseModel):
     capacidad: int
     numero_mesa: str
     estado: str
+    mesero_id_mesero: int | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -15,6 +16,7 @@ class MesaEstadoUpdate(BaseModel):
      estado: Literal[
     "libre",
     "ocupado",
+    "reservada",
     "fuera de servicio"
     ]
 

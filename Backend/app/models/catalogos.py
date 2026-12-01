@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text
+from sqlalchemy import Boolean, Column, Date, Integer, JSON, String, Text, true
 
 from app.infrastructure.database.base import Base
 
@@ -30,3 +30,11 @@ class MetodoPago(Base):
 
     idMetodoPago = Column(Integer, primary_key=True, autoincrement=True)
     metodo = Column(String(45), nullable=False)
+    activo = Column(Boolean, nullable=False, default=True, server_default=true())
+
+
+class MenuDiario(Base):
+    __tablename__ = "menu_diario"
+
+    fecha = Column(Date, primary_key=True)
+    productos = Column(JSON, nullable=False)

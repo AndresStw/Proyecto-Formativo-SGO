@@ -11,6 +11,7 @@ const imagenes = import.meta.glob(
  */
 export function resolverImagen(rutaDB) {
   if (!rutaDB) return "";
+  if (/^https:\/\//i.test(rutaDB)) return rutaDB;
 
   const limpia = String(rutaDB)
     .replace(/\\/g, "/")
