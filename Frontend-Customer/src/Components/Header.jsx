@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { FaChevronDown, FaPalette, FaUser } from "react-icons/fa";
 import { PiShoppingCartSimpleFill } from "react-icons/pi";
 import { TbMessageChatbotFilled } from "react-icons/tb";
 import { getUser, isAuthenticated, logout } from "../services/Auth";
+import { mostrarError } from "../utils/customerFeedback";
 import { menuData } from "./menuData";
 import ThemeSelector from "./ThemeSelector";
 
@@ -12,6 +13,8 @@ export default function Header() {
   const [desktopThemeOpen, setDesktopThemeOpen] = useState(false);
   const [accountPanel, setAccountPanel] = useState(null);
   const [signingOut, setSigningOut] = useState(false);
+  const mobileAccount = useRef(null);
+  const accountButton = useRef(null);
   const signedIn = isAuthenticated();
   const isCustomer = signedIn && getUser()?.role === "CLIENTE";
 
@@ -21,6 +24,21 @@ export default function Header() {
     0,
   );
 
+  useEffect(() => {
+    if (!accountPanel) return;
+
+    if (accountPanel === "theme") {
+      mobileAccount.current?.querySelector(".theme-close-btn")?.focus();
+    }
+
+    function closeOutside(event) {
+      if (!mobileAccount.current?.contains(event.target)) setAccountPanel(null);
+    }
+
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [accountPanel]);
+
   async function handleLogout() {
     setSigningOut(true);
     try {
@@ -29,7 +47,7 @@ export default function Header() {
       setDesktopThemeOpen(false);
       navigate("/", { replace: true });
     } catch (error) {
-      alert(error.message);
+      void mostrarError(error.message);
     } finally {
       setSigningOut(false);
     }
@@ -124,16 +142,18 @@ export default function Header() {
       {signedIn && (
         <div
           className="sgo-mobile-account"
+          ref={mobileAccount}
           onKeyDown={(event) => {
             if (event.key === "Escape" && accountPanel) {
               setAccountPanel(null);
-              event.currentTarget.querySelector(".sgo-account-toggle")?.focus();
+              accountButton.current?.focus();
             }
           }}
         >
           <button
             type="button"
             className="sgo-account-toggle"
+            ref={accountButton}
             aria-expanded={accountPanel !== null}
             onClick={() =>
               setAccountPanel((panel) => (panel ? null : "account"))
@@ -170,7 +190,12 @@ export default function Header() {
           )}
 
           {accountPanel === "theme" && (
-            <ThemeSelector onClose={() => setAccountPanel("account")} />
+            <ThemeSelector
+              onClose={() => {
+                accountButton.current?.focus();
+                setAccountPanel("account");
+              }}
+            />
           )}
         </div>
       )}

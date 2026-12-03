@@ -2,6 +2,10 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { register } from "../services/Auth";
 import logo from "../assets/Img/logos/LOGO.webp";
+import { BiSolidRename } from "react-icons/bi";
+import { BsFillPhoneFill } from "react-icons/bs";
+import { MdMarkEmailUnread } from "react-icons/md";
+import { PiPasswordFill } from "react-icons/pi";
 
 import "../assets/CSS/global.css";
 import "../assets/CSS/registro.css";
@@ -13,6 +17,7 @@ function Registro() {
   const [password, setPassword] = useState("");
   const [telefono, setTelefono] = useState("");
   const [error, setError] = useState("");
+  const [exito, setExito] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
@@ -29,23 +34,25 @@ function Registro() {
     setCargando(true);
 
     try {
-      await register({
+      // Guardamos la respuesta del servicio para poder leer el token
+      const data = await register({
         primerNombre: nombre.trim(),
         primerApellido: apellido.trim(),
         email: email.trim(),
         password,
         telefono: telefono.trim(),
       });
-      navigate("/menu", { replace: true });
 
+      // json-server-auth devuelve { accessToken, user }
       const token = data?.accessToken || data?.token;
       if (token) {
-        localStorage.setItem("token", token); // o donde guardes tu sesión
+        localStorage.setItem("token", token);
       }
 
       setPassword("");
       setExito(true);
 
+      // Una sola redirección: al menú si quedó logueado, si no al login
       setTimeout(() => {
         navigate(token ? "/menu" : "/login", { replace: true });
       }, 1200);
@@ -75,17 +82,26 @@ function Registro() {
             </div>
           )}
 
+          {exito && (
+            <div className="registro-exito" role="status">
+              <i className="fa-solid fa-circle-check me-2"></i>
+              ¡Cuenta creada con éxito! Redirigiendo...
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="registro-form">
             {/* Nombre */}
             <div className="form-group">
               <div className="input-capsule">
                 <div className="icon-circle">
-                  <i className="fa-solid fa-user"></i>
+                  <BiSolidRename />
                 </div>
                 <input
                   type="text"
                   className="capsule-input"
                   placeholder="Primer nombre"
+                  aria-label="Primer nombre"
+                  autoComplete="given-name"
                   maxLength={45}
                   value={nombre}
                   onChange={(e) => setNombre(e.target.value)}
@@ -94,31 +110,42 @@ function Registro() {
               </div>
             </div>
 
-            <div className="form-group input-capsule">
-              <input
-                className="capsule-input"
-                aria-label="Primer apellido"
-                placeholder="Primer apellido"
-                value={apellido}
-                onChange={(e) => setApellido(e.target.value)}
-                maxLength={45}
-                required
-              />
+            {/* Apellido */}
+            <div className="form-group">
+              <div className="input-capsule">
+                <div className="icon-circle">
+                  <BiSolidRename />
+                </div>
+                <input
+                  type="text"
+                  className="capsule-input"
+                  placeholder="Primer apellido"
+                  aria-label="Primer apellido"
+                  autoComplete="family-name"
+                  maxLength={45}
+                  value={apellido}
+                  onChange={(e) => setApellido(e.target.value)}
+                  required
+                />
+              </div>
             </div>
 
             {/* Teléfono */}
             <div className="form-group">
               <div className="input-capsule">
                 <div className="icon-circle">
-                  <i className="fa-solid fa-phone"></i>
+                  <BsFillPhoneFill />
                 </div>
                 <input
                   type="tel"
+                  inputMode="tel"
                   className="capsule-input"
                   placeholder="Teléfono"
+                  aria-label="Teléfono"
+                  autoComplete="tel"
+                  maxLength={15}
                   value={telefono}
                   onChange={(e) => setTelefono(e.target.value)}
-                  maxLength={15}
                   required
                 />
               </div>
@@ -128,12 +155,14 @@ function Registro() {
             <div className="form-group">
               <div className="input-capsule">
                 <div className="icon-circle">
-                  <i className="fa-solid fa-envelope"></i>
+                  <MdMarkEmailUnread />
                 </div>
                 <input
                   type="email"
                   className="capsule-input"
                   placeholder="Correo electrónico"
+                  aria-label="Correo electrónico"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -145,12 +174,15 @@ function Registro() {
             <div className="form-group">
               <div className="input-capsule">
                 <div className="icon-circle">
-                  <i className="fa-solid fa-lock"></i>
+                  <PiPasswordFill />
                 </div>
                 <input
                   type={showPassword ? "text" : "password"}
                   className="capsule-input"
                   placeholder="Contraseña (mín. 6 caracteres)"
+                  aria-label="Contraseña"
+                  autoComplete="new-password"
+                  minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -159,7 +191,9 @@ function Registro() {
                   type="button"
                   className="icon-circle toggle-btn"
                   onClick={() => setShowPassword((v) => !v)}
-                  aria-label="Mostrar u ocultar contraseña"
+                  aria-label={
+                    showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                  }
                 >
                   <i
                     className={`fa-solid ${
@@ -170,8 +204,12 @@ function Registro() {
               </div>
             </div>
 
-            <button type="submit" className="btn-registro" disabled={cargando}>
-              {cargando ? "Registrando..." : "Registrarme"}
+            <button
+              type="submit"
+              className="btn-registro"
+              disabled={cargando || exito}
+            >
+              {cargando ? "Registrando..." : exito ? "¡Listo!" : "Registrarme"}
             </button>
           </form>
 

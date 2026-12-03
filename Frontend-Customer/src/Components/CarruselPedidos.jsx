@@ -18,7 +18,7 @@ function CarruselPedidos({ pedidos, onSelect }) {
     const handleResize = () => {
       if (window.innerWidth < 576) {
         setItemsPorPagina(1);
-      } else if (window.innerWidth < 768) {
+      } else if (window.innerWidth <= 768) {
         setItemsPorPagina(2);
       } else {
         setItemsPorPagina(3);
@@ -31,7 +31,8 @@ function CarruselPedidos({ pedidos, onSelect }) {
   }, []);
 
   const totalPaginas = Math.ceil(pedidos.length / itemsPorPagina);
-  const inicio = indiceActual * itemsPorPagina;
+  const paginaActual = Math.min(indiceActual, Math.max(0, totalPaginas - 1));
+  const inicio = paginaActual * itemsPorPagina;
   const fin = inicio + itemsPorPagina;
   const itemsVisibles = pedidos.slice(inicio, fin);
 
@@ -105,17 +106,23 @@ function CarruselPedidos({ pedidos, onSelect }) {
         <div className="carrusel-controles">
           <button
             className="carrusel-btn"
-            onClick={() => irAPagina(indiceActual - 1)}
-            disabled={indiceActual === 0}
+            type="button"
+            aria-label="Pedidos anteriores"
+            onClick={() => irAPagina(paginaActual - 1)}
+            disabled={paginaActual === 0}
           >
             <i className="fa-solid fa-chevron-left"></i>
           </button>
+
+          <span className="carrusel-page-status" role="status">
+            Página {paginaActual + 1} de {totalPaginas}
+          </span>
 
           <div className="carrusel-dots">
             {Array.from({ length: totalPaginas }).map((_, idx) => (
               <button
                 key={idx}
-                className={`carrusel-dot ${indiceActual === idx ? "active" : ""}`}
+                className={`carrusel-dot ${paginaActual === idx ? "active" : ""}`}
                 onClick={() => irAPagina(idx)}
               />
             ))}
@@ -123,8 +130,10 @@ function CarruselPedidos({ pedidos, onSelect }) {
 
           <button
             className="carrusel-btn"
-            onClick={() => irAPagina(indiceActual + 1)}
-            disabled={indiceActual === totalPaginas - 1}
+            type="button"
+            aria-label="Pedidos siguientes"
+            onClick={() => irAPagina(paginaActual + 1)}
+            disabled={paginaActual === totalPaginas - 1}
           >
             <i className="fa-solid fa-chevron-right"></i>
           </button>

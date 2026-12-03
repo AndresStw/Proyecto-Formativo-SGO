@@ -11,6 +11,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import MenuResults from "../Components/MenuResults";
+import MenuCategoryPicker from "../Components/MenuCategoryPicker";
+import { avisarProductoAgregado, confirmarQuitarProducto, invitarAEntrar } from "../utils/customerFeedback";
 import {
   categorias,
   getProductosByCategoria,
@@ -176,10 +178,9 @@ function Menu() {
     setCartMinimized(!cartMinimized);
   };
 
-  const handleAgregar = (producto) => {
+  const handleAgregar = async (producto) => {
     if (!isLoggedIn) {
-      alert("Debes iniciar sesión para agregar productos al carrito");
-      navigate("/login");
+      if (await invitarAEntrar()) navigate("/login", { state: { from: "/menu" } });
       return;
     }
 
@@ -202,7 +203,7 @@ function Menu() {
     localStorage.setItem("carrito", JSON.stringify(nuevoCarrito));
     setCarrito(nuevoCarrito);
     calcularTotal(nuevoCarrito);
-    alert(`${producto.nombre} agregado al carrito`);
+    void avisarProductoAgregado(producto.nombre);
   };
 
   const handleEliminar = (id) => {
@@ -263,22 +264,11 @@ function Menu() {
               />
             </div>
 
-            <label className="menu-category-picker">
-              Categoría
-              <select
-                value={categoriaActiva}
-                onChange={(event) => {
-                  const category = listaCategorias.find(
-                    (item) => String(item.id) === event.target.value,
-                  );
-                  if (category) handleFiltrar(category.id);
-                }}
-              >
-                {listaCategorias.map((cat) => (
-                  <option key={cat.id} value={cat.id}>{cat.label}</option>
-                ))}
-              </select>
-            </label>
+            <MenuCategoryPicker
+              categories={listaCategorias}
+              selected={categoriaActiva}
+              onSelect={handleFiltrar}
+            />
 
             <div className="menu-filtros">
               {listaCategorias.map(
@@ -384,12 +374,9 @@ function Menu() {
                                 </span>
                                 <button
                                   className="btn-remove"
-                                  onClick={() => {
-                                    if (
-                                      window.confirm(
-                                        `¿Eliminar "${item.nombre}" del carrito?`,
-                                      )
-                                    ) {
+                                  aria-label="Quitar del carrito"
+                                  onClick={async () => {
+                                    if (await confirmarQuitarProducto(item.nombre)) {
                                       handleEliminar(item.id);
                                     }
                                   }}

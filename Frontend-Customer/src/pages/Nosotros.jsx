@@ -25,7 +25,7 @@ function Nosotros() {
   };
 
   return (
-    <div className="container py-5">
+    <div className="container py-5 nosotros-page">
       <div className="nosotros-header">
         <h2 className="nosotros-titulo">Contáctanos y Conócenos</h2>
         <p className="nosotros-subtitulo">

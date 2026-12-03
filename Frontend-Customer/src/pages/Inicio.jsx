@@ -1,14 +1,5 @@
-// src/pages/Inicio.jsx
-
-/*
-Pagina principal con hero section y features.
-  Estructura:
-    - Hero: titulo principal, subtitulo y botones de accion
-    - Features: 3 tarjetas destacando los valores del restaurante
-
- */
-
 import { Link } from "react-router-dom";
+import { FaArrowRight } from "react-icons/fa";
 import "../assets/CSS/inicio.css";
 
 function Inicio() {
@@ -26,14 +17,14 @@ function Inicio() {
             Descubre los platos tradicionales del Valle del Cauca, preparados
             con pasión y la mejor sazón.
           </p>
-          <div className="hero-buttons">
-            <Link to="/menu">
-              <button className="btn-primary-custom">
-                Ver Menu <i className="fa-solid fa-arrow-right ms-2"></i>
-              </button>
+
+          <div className="hero-actions">
+            <Link to="/menu" className="btn-primary-custom">
+              <span>Ver menú</span>
+              <FaArrowRight aria-hidden="true" />
             </Link>
-            <Link to="/nosotros">
-              <button className="btn-outline-custom">Conócenos</button>
+            <Link to="/nosotros" className="btn-outline-custom">
+              <span>Conócenos</span>
             </Link>
           </div>
         </div>
@@ -44,8 +35,7 @@ function Inicio() {
           <div className="col-md-4">
             <div className="feature-card">
               <i className="fa-solid fa-utensils feature-icon"></i>
-              <h4>Platos Auténticos</h4>{" "}
-              {/*Eror de tamañooooo usar  de h4 / h2*/}
+              <h4>Platos Auténticos</h4>
               <p>Recetas tradicionales del Valle del Cauca</p>
             </div>
           </div>

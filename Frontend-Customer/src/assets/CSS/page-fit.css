@@ -134,10 +134,11 @@
         border-radius: 1rem;
     }
 
+    /* Fondo principal de Vista Inicio */
     #root .hero-overlay {
         background:
             linear-gradient(90deg, rgb(8 30 21 / 96%), rgb(8 30 21 / 70%)),
-            url("../Img/fondo/Mesas.jpg") center 48% / cover no-repeat;
+            url("../Img/fondo/5.png") center 48% / cover no-repeat;
     }
 
     #root .hero-content {

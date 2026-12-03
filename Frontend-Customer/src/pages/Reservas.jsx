@@ -73,7 +73,7 @@ export default function Reservas() {
   }
 
   return (
-    <main className="container py-4">
+    <main className="container py-4 reservas-page">
       <h2>Reservas</h2>
       {error && <p role="alert">{error}</p>}
       {cargando ? (

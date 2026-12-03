@@ -28,7 +28,7 @@
         opacity: 1;
         background:
             linear-gradient(180deg, rgb(8 30 21 / 10%), rgb(8 30 21 / 94%) 74%),
-            url("../Img/fondo/2.jpg") center / cover no-repeat;
+            url("../Img/fondo/1.png") center / cover no-repeat;
     }
 
     #root .hero-content {
@@ -70,6 +70,8 @@
 
     #root .hero-buttons a {
         flex: 0 1 auto;
+        display: inline-flex;
+        align-items: center;
     }
 
     #root .hero-buttons button {
@@ -77,11 +79,21 @@
         max-width: none;
         padding: .55rem .85rem;
         border-radius: .65rem;
+
     }
 
     #root .hero-buttons .btn-primary-custom {
         background: var(--sgo-action);
         color: #182114;
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        justify-content: center;
+        min-width: 0;
+        padding-inline: .75rem;
+        min-height: 44px;
+        font-size: .95rem;
+
     }
 
     #root .hero-buttons .btn-outline-custom {

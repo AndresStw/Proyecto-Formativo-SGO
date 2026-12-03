@@ -1,0 +1,321 @@
+.swal2-popup.customer-dialog-popup {
+  background: #fffdf7;
+  color: #103c2c;
+  overflow-wrap: anywhere;
+}
+
+.customer-dialog-popup .swal2-html-container {
+  overflow-wrap: anywhere;
+}
+
+.carrusel-page-status {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  /* Selector móvil de categorías. Los filtros de escritorio se conservan. */
+  #root .menu-layout .menu-category-picker,
+  .menu-category-trigger > span:first-child {
+    min-width: 0;
+  }
+
+  .menu-category-trigger {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .6rem;
+    min-height: 50px;
+    padding: .45rem .7rem;
+    border: 1px solid #c7d7c3;
+    border-radius: .75rem;
+    background: #fffdf7;
+    color: #103c2c;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  .menu-category-trigger small,
+  .menu-category-trigger strong {
+    display: block;
+  }
+
+  .menu-category-trigger small {
+    color: #36563c;
+    font-weight: 500;
+  }
+
+  .menu-category-sheet {
+    position: fixed;
+    inset: auto 0 0;
+    width: min(100%, 34rem);
+    max-width: 100%;
+    max-height: min(78dvh, 34rem);
+    margin: 0 auto;
+    padding: 0 max(.85rem, env(safe-area-inset-right, 0px))
+      calc(.9rem + env(safe-area-inset-bottom, 0px))
+      max(.85rem, env(safe-area-inset-left, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid #c7d7c3;
+    border-radius: 1.15rem 1.15rem 0 0;
+    background: #fffdf7;
+    color: #103c2c;
+  }
+
+  body:has(.menu-category-sheet[open]) {
+    overflow: hidden;
+  }
+
+  .menu-category-sheet::backdrop {
+    background: rgb(8 30 21 / 55%);
+  }
+
+  .menu-category-sheet-heading {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .6rem;
+    padding: .6rem 0;
+    background: #fffdf7;
+  }
+
+  .menu-category-sheet-heading h2 {
+    margin: 0;
+    color: inherit;
+    font-size: 1.1rem;
+    font-weight: 750;
+  }
+
+  .menu-category-options {
+    display: grid;
+    gap: .35rem;
+  }
+
+  .menu-category-options button,
+  .menu-category-close {
+    min-height: 44px;
+    padding: .45rem .7rem;
+    border: 1px solid #c7d7c3;
+    border-radius: .55rem;
+    background: #fffdf7;
+    color: #103c2c;
+    overflow-wrap: anywhere;
+  }
+
+  .menu-category-options button {
+    text-align: left;
+  }
+
+  .menu-category-close {
+    flex: none;
+    min-width: 44px;
+    font-size: 1.2rem;
+  }
+
+  .menu-category-options button[aria-pressed="true"] {
+    border-color: #2e7d32;
+    background: #dfeadd;
+    font-weight: 750;
+  }
+
+  .menu-results-heading > :is(h3, span),
+  .menu-pagination > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  #root .menu-grid .menu-card-price {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Avisos. Las confirmaciones se abren abajo y los avisos breves dejan libre el menú fijo. */
+  .swal2-container.customer-dialog {
+    padding: .65rem max(.65rem, env(safe-area-inset-right, 0px))
+      calc(.65rem + env(safe-area-inset-bottom, 0px))
+      max(.65rem, env(safe-area-inset-left, 0px));
+  }
+
+  .swal2-container.customer-dialog > .swal2-popup {
+    grid-column: 1 / -1;
+    align-self: end;
+    justify-self: center;
+    width: min(100%, 27rem);
+    max-height: 83dvh;
+    overflow-y: auto;
+    border-radius: 1rem;
+  }
+
+  .customer-dialog-popup .swal2-title {
+    font-size: 1.2rem;
+  }
+
+  .customer-dialog-popup .swal2-styled {
+    min-height: 44px;
+  }
+
+  .swal2-container.customer-toast {
+    width: min(100%, 28rem);
+  }
+
+  .customer-toast > .swal2-popup {
+    width: 100%;
+    max-height: 40dvh;
+    margin-bottom: var(--sgo-nav-total, calc(4.25rem + env(safe-area-inset-bottom, 0px)));
+    overflow-y: auto;
+  }
+
+  .customer-toast .swal2-html-container {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+
+  #root :is(.alert, [role="alert"], [role="status"]),
+  #root :is(.cart-item-info, .perfil-nombre, .perfil-email, .pedido-detalle, .carrusel-card, .placing-container, .reservas-page) {
+    overflow-wrap: anywhere;
+  }
+
+  #root :is(.sgo-account-panel, .sgo-mobile-account > .theme-selector-panel, .sgo-mobile-more) {
+    max-height: max(0px, calc(100dvh - 8.5rem - env(safe-area-inset-bottom, 0px)));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+  }
+
+  #root .sgo-mobile-account > .theme-selector-panel {
+    right: 0;
+  }
+
+  /* Carrito, perfil y pedidos. */
+  #root .cart-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .5rem;
+  }
+
+  #root .cart-item-actions {
+    flex-wrap: wrap;
+  }
+
+  #root .cart-item-actions button,
+  #root .carrusel-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  #root .perfil-container {
+    width: 100%;
+    padding: .9rem .75rem 1.25rem;
+  }
+
+  #root :is(.perfil-card, .pedidos-card, .nosotros-info, .nosotros-formulario) {
+    padding: .9rem;
+  }
+
+  #root .perfil-table {
+    table-layout: fixed;
+    overflow-wrap: anywhere;
+  }
+
+  #root .perfil-table :is(th, td) {
+    padding: .45rem .3rem;
+    font-size: .8rem;
+  }
+
+  #root :is(.pedidos-container, .placing-container) {
+    min-height: 0;
+  }
+
+  #root .carrusel-track {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  }
+
+  #root .carrusel-dots {
+    display: none;
+  }
+
+  #root .carrusel-page-status {
+    display: inline;
+    color: #36563c;
+    font-size: .875rem;
+  }
+
+  #root .carrusel-item,
+  #root .detalle-item > span:first-child {
+    min-width: 0;
+  }
+
+  #root :is(.carrusel-card-header, .carrusel-footer, .detalle-item, .info-lista li) {
+    flex-wrap: wrap;
+    gap: .35rem .6rem;
+  }
+
+  #root .nosotros-page > .row {
+    --bs-gutter-x: 1.25rem;
+    --bs-gutter-y: 1rem;
+  }
+
+  #root .nosotros-header {
+    margin-bottom: 1rem;
+  }
+
+  /* Formularios de compra y reservas. */
+  #root :is(.placing-container, .reservas-page) form {
+    min-width: 0;
+    padding: .85rem;
+    border: 1px solid #c7d7c3;
+    border-radius: .85rem;
+    background: #fffdf7;
+    text-align: left;
+  }
+
+  #root :is(.placing-container, .reservas-page, .nosotros-page, .perfil-container) :is(.form-control, .form-select) {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 1rem;
+  }
+
+  #root :is(.placing-container, .reservas-page, .nosotros-page, .perfil-container) button[type="submit"],
+  #root :is(.placing-container, .reservas-page) form > .btn {
+    min-height: 44px;
+  }
+
+  /* Chat. El historial tiene su propio desplazamiento. */
+  #root .chat-page {
+    min-height: 0;
+    padding: .75rem .6rem;
+  }
+
+  #root .chat-body {
+    min-height: 0;
+    max-height: clamp(9rem, 50dvh, 28rem);
+    overscroll-behavior: contain;
+  }
+
+  #root :is(.chat-shell, .message, .quick-actions button, .order-summary > div) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  #root .quick-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #root .order-summary {
+    flex-wrap: wrap;
+  }
+
+  #root .chat-input input {
+    font-size: 1rem;
+  }
+
+  #root :is(.chat-input, .order-summary) button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

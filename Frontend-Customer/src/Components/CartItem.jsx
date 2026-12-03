@@ -9,7 +9,7 @@
 
 */
 
-import React from "react";
+import { confirmarQuitarProducto } from "../utils/customerFeedback";
 import "../assets/CSS/cart-item.css";
 
 function CartItem({ item, onRemove, onUpdateCantidad }) {
@@ -24,6 +24,7 @@ function CartItem({ item, onRemove, onUpdateCantidad }) {
       <div className="cart-item-actions">
         <button
           className="btn btn-outline-secondary btn-sm"
+          aria-label="Reducir cantidad"
           onClick={() => onUpdateCantidad(item.id, (item.cantidad || 1) - 1)}
           disabled={(item.cantidad || 1) <= 1}
         >
@@ -32,16 +33,16 @@ function CartItem({ item, onRemove, onUpdateCantidad }) {
         <span className="cart-item-qty">{item.cantidad || 1}</span>
         <button
           className="btn btn-outline-secondary btn-sm"
+          aria-label="Aumentar cantidad"
           onClick={() => onUpdateCantidad(item.id, (item.cantidad || 1) + 1)}
         >
           +
         </button>
         <button
           className="btn btn-danger btn-sm ms-2"
-          onClick={() => {
-            if (window.confirm(`¿Eliminar "${item.nombre}" del carrito?`)) {
-              onRemove(item.id);
-            }
+          aria-label="Quitar del carrito"
+          onClick={async () => {
+            if (await confirmarQuitarProducto(item.nombre)) onRemove(item.id);
           }}
         >
           <i className="fa-solid fa-trash-can"></i>

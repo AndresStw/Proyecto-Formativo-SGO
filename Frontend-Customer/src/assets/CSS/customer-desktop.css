@@ -59,6 +59,7 @@
         margin-top: .75rem;
         padding: clamp(1.25rem, 4svh, 2.5rem) var(--sgo-desktop-gutter);
         border-radius: 1.25rem;
+
     }
 
     #root .hero-overlay {

@@ -1,10 +1,3 @@
-/*
-   inicio.css - Sabor Caleño
-   Estilos de la pagina principal hero + features
-    */
-
-/* Parte encargada de la seccion hero + fondo Inicio
-     */
 .hero-section {
   position: relative;
   min-height: 60vh;
@@ -19,15 +12,13 @@
 }
 
 .hero-overlay {
-  /*imagen del fondo principal se puede cambiar*/
   position: absolute;
   top: -30px;
   left: 0;
   right: 0;
   bottom: 0;
-  /* background: url('/Img/fondo/1.jpg') center/cover no-repeat; */
-  background: url('../Img/fondo/Mesas.jpg') center/cover no-repeat;
-  opacity: 0.10;
+  background: url("../Img/fondo/1.png") center / cover no-repeat;
+  opacity: 98%;
   z-index: 0;
   border-radius: 40px;
   margin-top: 30px;
@@ -61,11 +52,67 @@
   color: var(--text-gray);
 }
 
-.hero-buttons {
+#root .hero-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr));
+  align-items: stretch;
+  gap: .65rem;
+  width: min(100%, 24rem);
+  margin-inline: auto;
+}
+
+#root .hero-actions>a {
   display: flex;
-  gap: 1rem;
+  align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
+  gap: .45rem;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: .6rem .75rem;
+  border: 1px solid transparent;
+  border-radius: .65rem;
+  font-size: .95rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+#root .hero-actions>a svg {
+  flex: none;
+}
+
+#root .hero-actions>a:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+#root .hero-actions>.btn-primary-custom {
+  background: var(--secondary, #ff6b00);
+  color: #182114;
+}
+
+#root .hero-actions>.btn-primary-custom:hover {
+  background: var(--secondary-light, #ff8c00);
+  color: #182114;
+}
+
+#root .hero-actions>.btn-outline-custom {
+  border-color: #2e7d32;
+  background: transparent;
+  color: #103c2c;
+}
+
+#root .hero-actions>.btn-outline-custom:hover {
+  background: #dfeadd;
+  color: #103c2c;
+}
+
+#root .hero-actions>a:focus-visible {
+  outline: 2px solid #ab4600;
+  outline-offset: 3px;
 }
 
 .features-section {
@@ -116,21 +163,24 @@
   .feature-card {
     padding: 1.5rem;
   }
+
+  #root .hero-actions>.btn-outline-custom {
+    border-color: #fffdf7;
+    color: #fffdf7;
+  }
+
+  #root .hero-actions>.btn-outline-custom:hover {
+    background: #fffdf7;
+    color: #103c2c;
+  }
+
+  #root .hero-actions>a:focus-visible {
+    outline-color: #fffdf7;
+  }
 }
 
 @media (max-width: 480px) {
   .hero-title {
     font-size: 1.8rem;
-  }
-
-  .hero-buttons {
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .hero-buttons .btn-primary-custom,
-  .hero-buttons .btn-outline-custom {
-    width: 100%;
-    max-width: 250px;
   }
 }
