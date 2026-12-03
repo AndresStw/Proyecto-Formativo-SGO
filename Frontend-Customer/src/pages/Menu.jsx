@@ -10,7 +10,7 @@
 
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import MenuCard from "../Components/MenuCard";
+import MenuResults from "../Components/MenuResults";
 import {
   categorias,
   getProductosByCategoria,
@@ -76,6 +76,10 @@ function Menu() {
   const [total, setTotal] = useState(0);
   const [cartMinimized, setCartMinimized] = useState(false);
   const navigate = useNavigate();
+  const consulta = JSON.stringify([categoriaActiva, busqueda.trim(), orden]);
+  const [consultaLista, setConsultaLista] = useState("");
+  const listaCategorias = usandoRespaldo ? categorias : categoriasApi || categorias;
+  const categoriaVisible = listaCategorias.find((cat) => cat.id === categoriaActiva);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -140,7 +144,10 @@ function Menu() {
           setUsandoRespaldo(true);
         })
         .finally(() => {
-          if (!controller.signal.aborted) setCargando(false);
+          if (!controller.signal.aborted) {
+            setConsultaLista(consulta);
+            setCargando(false);
+          }
         });
     }, retraso);
 
@@ -148,7 +155,7 @@ function Menu() {
       clearTimeout(temporizador);
       controller.abort();
     };
-  }, [categoriaActiva, busqueda, orden]);
+  }, [categoriaActiva, busqueda, orden, consulta]);
 
   const calcularTotal = (items) => {
     const totalCalculado = items.reduce((acc, item) => {
@@ -221,7 +228,7 @@ function Menu() {
 
   if (cargando) {
     return (
-      <div className="container text-center py-5">
+      <div className="container text-center py-5 menu-loading">
         <div className="spinner-border text-warning" role="status">
           <span className="visually-hidden">Cargando...</span>
         </div>
@@ -256,8 +263,25 @@ function Menu() {
               />
             </div>
 
+            <label className="menu-category-picker">
+              Categoría
+              <select
+                value={categoriaActiva}
+                onChange={(event) => {
+                  const category = listaCategorias.find(
+                    (item) => String(item.id) === event.target.value,
+                  );
+                  if (category) handleFiltrar(category.id);
+                }}
+              >
+                {listaCategorias.map((cat) => (
+                  <option key={cat.id} value={cat.id}>{cat.label}</option>
+                ))}
+              </select>
+            </label>
+
             <div className="menu-filtros">
-              {(usandoRespaldo ? categorias : categoriasApi || categorias).map(
+              {listaCategorias.map(
                 (cat) => (
                   <button
                     key={cat.id}
@@ -285,26 +309,14 @@ function Menu() {
             </div>
           )}
 
-          <div
-            className={`menu-grid ${isLoggedIn ? "grid-with-cart" : "grid-full"}`}
-          >
-            {productos.length === 0 ? (
-              <div className="text-center py-4">
-                <p className="text-muted">
-                  No hay platos que coincidan con la búsqueda
-                </p>
-              </div>
-            ) : (
-              productos.map((producto) => (
-                <MenuCard
-                  key={producto.id}
-                  producto={producto}
-                  onAgregar={handleAgregar}
-                  isLoggedIn={isLoggedIn}
-                />
-              ))
-            )}
-          </div>
+          <MenuResults
+            key={consulta}
+            products={productos}
+            categoryLabel={categoriaVisible?.label ?? "Platos"}
+            loading={consulta !== consultaLista}
+            isLoggedIn={isLoggedIn}
+            onAdd={handleAgregar}
+          />
         </div>
 
         {isLoggedIn && (

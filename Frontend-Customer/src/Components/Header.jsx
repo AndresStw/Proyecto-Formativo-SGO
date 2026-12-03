@@ -1,134 +1,179 @@
-// src/Components/Header.jsx
-
-/*
-  Componente: Header
-  Descripción: Barra de navegación principal de la aplicación.
-  Funcionalidades:
-    - Logo + navegación a Inicio, Menú, Nosotros
-    - Si está logueado: Perfil, Pedidos, Chat, Carrito, Selector de tema y Salir
-    - Si no está logueado: botón Login
-    - Iconos con clase icon-accent (cambian de color según el tema)
-*/
-
-import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { menuData } from "./menuData";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { FaChevronDown, FaPalette, FaUser } from "react-icons/fa";
 import { PiShoppingCartSimpleFill } from "react-icons/pi";
 import { TbMessageChatbotFilled } from "react-icons/tb";
-import { FaPalette } from "react-icons/fa";
+import { getUser, isAuthenticated, logout } from "../services/Auth";
+import { menuData } from "./menuData";
 import ThemeSelector from "./ThemeSelector";
-import { logout } from "../services/Auth";
 
-function Header() {
-  const location = useLocation();
+export default function Header() {
   const navigate = useNavigate();
-  const [showThemePanel, setShowThemePanel] = useState(false);
+  const [desktopThemeOpen, setDesktopThemeOpen] = useState(false);
+  const [accountPanel, setAccountPanel] = useState(null);
+  const [signingOut, setSigningOut] = useState(false);
+  const signedIn = isAuthenticated();
+  const isCustomer = signedIn && getUser()?.role === "CLIENTE";
 
-  const token = localStorage.getItem("token");
-
-  const handleLogout = async () => {
-    try {
-      await logout();
-      navigate("/", { replace: true });
-    } catch (error) {
-      alert(error.message);
-    }
-  };
-
-  const isActive = (path) => (location.pathname === path ? "active" : "");
-
-  const carrito = JSON.parse(localStorage.getItem("carrito") || "[]");
-  const totalItems = carrito.reduce(
-    (acc, item) => acc + (item.cantidad || 1),
+  const cart = JSON.parse(localStorage.getItem("carrito") || "[]");
+  const cartCount = cart.reduce(
+    (total, item) => total + (item.cantidad || 1),
     0,
   );
 
+  async function handleLogout() {
+    setSigningOut(true);
+    try {
+      await logout();
+      setAccountPanel(null);
+      setDesktopThemeOpen(false);
+      navigate("/", { replace: true });
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
   return (
-    <nav className="header-nav">
-      {/* Logo a la izquierda */}
-      <div className="header-logo">
-        <img src={menuData.logo} alt="Sabor Caleño" />
-        <span></span>
-      </div>
+    <nav
+      className="header-nav sgo-customer-header"
+      aria-label="Navegación principal"
+    >
+      <Link to="/" className="header-logo" aria-label="Sabor Caleño, inicio">
+        <img src={menuData.logo} alt="" />
+        <span className="sgo-mobile-brand">Sabor Caleño</span>
+      </Link>
 
-      {/* Enlaces centrales */}
       <div className="header-nav-links">
-        <Link to="/" className={isActive("/")}>
+        <NavLink to="/" end>
           Inicio
-        </Link>
-
-        <Link to="/menu" className={isActive("/menu")}>
-          Menú
-        </Link>
-
-        <Link to="/nosotros" className={isActive("/nosotros")}>
-          Nosotros
-        </Link>
-
-        {token && (
+        </NavLink>
+        <NavLink to="/menu">Menú</NavLink>
+        <NavLink to="/nosotros">Nosotros</NavLink>
+        {isCustomer && (
           <>
-            <Link to="/perfil" className={isActive("/perfil")}>
-              Perfil
-            </Link>
-
-            <Link to="/pedidos" className={isActive("/pedidos")}>
-              Pedidos
-            </Link>
+            <NavLink to="/perfil">Perfil</NavLink>
+            <NavLink to="/pedidos">Pedidos</NavLink>
           </>
         )}
       </div>
 
-      {/* Acciones a la derecha */}
-      <div className="header-actions">
-        {token ? (
+      <div className="header-actions sgo-desktop-actions">
+        {signedIn ? (
           <>
-            {/* Botón de tema */}
             <div className="theme-wrapper">
               <button
+                type="button"
                 className="btn-theme-toggle"
-                onClick={() => setShowThemePanel(!showThemePanel)}
-                aria-label="Cambiar color de iconos"
-                title="Personalizar colores"
+                aria-label="Personalizar colores"
+                aria-expanded={desktopThemeOpen}
+                onClick={() => setDesktopThemeOpen((open) => !open)}
               >
-                <FaPalette className="icon-accent" />
+                <FaPalette className="icon-accent" aria-hidden="true" />
               </button>
-
-              {showThemePanel && (
-                <ThemeSelector onClose={() => setShowThemePanel(false)} />
+              {desktopThemeOpen && (
+                <ThemeSelector onClose={() => setDesktopThemeOpen(false)} />
               )}
             </div>
 
-            {/* Chat */}
-            <Link to="/chat-pedido" className={isActive("/chat-pedido")}>
-              <TbMessageChatbotFilled className="icon-accent" />
-            </Link>
+            {isCustomer && (
+              <>
+                <NavLink to="/chat-pedido" aria-label="Chat de pedidos">
+                  <TbMessageChatbotFilled
+                    className="icon-accent"
+                    aria-hidden="true"
+                  />
+                </NavLink>
+                <NavLink
+                  to="/carrito"
+                  aria-label={`Carrito, ${cartCount} productos`}
+                >
+                  <PiShoppingCartSimpleFill
+                    className="icon-accent"
+                    aria-hidden="true"
+                  />
+                  {cartCount > 0 && (
+                    <span
+                      className="badge bg-danger rounded-pill"
+                      aria-hidden="true"
+                    >
+                      {cartCount}
+                    </span>
+                  )}
+                </NavLink>
+              </>
+            )}
 
-            {/* Carrito */}
-            <Link to="/carrito" className={isActive("/carrito")}>
-              <PiShoppingCartSimpleFill className="icon-accent" />
-
-              {totalItems > 0 && (
-                <span className="badge bg-danger rounded-pill">
-                  {totalItems}
-                </span>
-              )}
-            </Link>
-
-            <button className="btn-logout-nav" onClick={handleLogout}>
+            <button
+              type="button"
+              className="btn-logout-nav"
+              disabled={signingOut}
+              onClick={handleLogout}
+            >
               Salir
             </button>
           </>
         ) : (
-          <Link to="/login">
-            <button className="btn-login-nav">
-              <i className="fa-regular fa-user me-1"></i>
-              Login
-            </button>
+          <Link to="/login" className="btn-login-nav">
+            Iniciar sesión
           </Link>
         )}
       </div>
+
+      {signedIn && (
+        <div
+          className="sgo-mobile-account"
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && accountPanel) {
+              setAccountPanel(null);
+              event.currentTarget.querySelector(".sgo-account-toggle")?.focus();
+            }
+          }}
+        >
+          <button
+            type="button"
+            className="sgo-account-toggle"
+            aria-expanded={accountPanel !== null}
+            onClick={() =>
+              setAccountPanel((panel) => (panel ? null : "account"))
+            }
+          >
+            <FaUser aria-hidden="true" />
+            <span>Mi cuenta</span>
+            <FaChevronDown aria-hidden="true" />
+          </button>
+
+          {accountPanel === "account" && (
+            <div className="sgo-account-panel">
+              {isCustomer && (
+                <>
+                  <NavLink to="/perfil" onClick={() => setAccountPanel(null)}>
+                    Mi perfil
+                  </NavLink>
+                  <NavLink to="/reservas" onClick={() => setAccountPanel(null)}>
+                    Reservas
+                  </NavLink>
+                </>
+              )}
+              <button type="button" onClick={() => setAccountPanel("theme")}>
+                Color de iconos
+              </button>
+              <button
+                type="button"
+                disabled={signingOut}
+                onClick={handleLogout}
+              >
+                {signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
+              </button>
+            </div>
+          )}
+
+          {accountPanel === "theme" && (
+            <ThemeSelector onClose={() => setAccountPanel("account")} />
+          )}
+        </div>
+      )}
     </nav>
   );
 }
-
-export default Header;

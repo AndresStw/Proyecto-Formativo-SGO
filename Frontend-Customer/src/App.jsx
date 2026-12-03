@@ -1,3 +1,4 @@
+import MobileNav from "./Components/MobileNav.jsx";
 // src/App.jsx
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Header from "./Components/Header";
@@ -41,6 +42,7 @@ function App() {
         </Route>
       </Routes>
       <Footer />
+      <MobileNav />
     </BrowserRouter>
   );
 }

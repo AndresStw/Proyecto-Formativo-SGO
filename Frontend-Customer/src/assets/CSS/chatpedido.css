@@ -143,7 +143,7 @@
 
 .quick-actions button {
   padding: 9px;
-  border: 1px solid #E5E7EB;
+  border: 1px solid var(--border-color);
   border-radius: 9px;
   background: white;
   color: var(--secondary-dark);

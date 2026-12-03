@@ -23,7 +23,7 @@
 }
 
 .sidebar-admin .nav-link:hover {
-  background: #F1F5F9;
+  background: var(--bg-gray);
   color: var(--text-dark);
 }
 
@@ -90,13 +90,13 @@
 .dashboard-table .table thead th {
   font-weight: 600;
   color: var(--text-gray);
-  border-bottom: 2px solid #E5E7EB;
+  border-bottom: 2px solid var(--border-color);
   padding: 0.75rem 0.5rem;
 }
 
 .dashboard-table .table tbody td {
   padding: 0.75rem 0.5rem;
-  border-bottom: 1px solid #F1F5F9;
+  border-bottom: 1px solid var(--border-color);
   vertical-align: middle;
 }
 

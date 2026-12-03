@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import logo from "../assets/Img/logos/logo.png";
+import logo from "../assets/Img/logos/LOGO.webp";
 import { clearAuth, login, logout } from "../services/Auth";
 import "../assets/CSS/global.css";
 import "../assets/CSS/login.css";
@@ -57,9 +57,19 @@ function Login() {
             </div>
           )}
 
-          {esPersonal && <p className="login-error" role="status">
-            Abre <a href={import.meta.env.VITE_MANAGEMENT_URL || "http://127.0.0.1:5174"}>SGO Management</a> para acceder con tu cuenta de personal.
-          </p>}
+          {esPersonal && (
+            <p className="login-error" role="status">
+              Abre{" "}
+              <a
+                href={
+                  import.meta.env.VITE_MANAGEMENT_URL || "http://127.0.0.1:5174"
+                }
+              >
+                SGO Management
+              </a>{" "}
+              para acceder con tu cuenta de personal.
+            </p>
+          )}
 
           <form onSubmit={handleSubmit} className="login-form">
             {/* Campo Correo: Ícono de usuario dentro de la bolita izquierda */}

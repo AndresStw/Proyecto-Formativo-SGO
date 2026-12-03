@@ -23,7 +23,7 @@
   position: relative;
   height: 130px;
   overflow: hidden;
-  background: #F1F5F9;
+  background: var(--bg-gray);
   flex-shrink: 0;
 }
 
@@ -114,7 +114,7 @@
 }
 
 .badge-cal {
-  background: #F1F5F9;
+  background: var(--bg-gray);
   padding: 1px 6px;
   border-radius: 10px;
   font-size: 0.55rem;

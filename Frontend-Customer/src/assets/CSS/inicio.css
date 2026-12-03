@@ -3,6 +3,8 @@
    Estilos de la pagina principal hero + features
     */
 
+/* Parte encargada de la seccion hero + fondo Inicio
+     */
 .hero-section {
   position: relative;
   min-height: 60vh;
@@ -16,14 +18,16 @@
   margin-top: 20px;
 }
 
-.hero-overlay { /*imagen del fondo principal se puede cambiar*/
+.hero-overlay {
+  /*imagen del fondo principal se puede cambiar*/
   position: absolute;
   top: -30px;
   left: 0;
   right: 0;
   bottom: 0;
+  /* background: url('/Img/fondo/1.jpg') center/cover no-repeat; */
   background: url('../Img/fondo/Mesas.jpg') center/cover no-repeat;
-  opacity: 0.12;
+  opacity: 0.10;
   z-index: 0;
   border-radius: 40px;
   margin-top: 30px;

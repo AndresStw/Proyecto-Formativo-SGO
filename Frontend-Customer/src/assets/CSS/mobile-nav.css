@@ -1,0 +1,193 @@
+.sgo-mobile-nav,
+.sgo-mobile-account,
+#root .header-logo .sgo-mobile-brand {
+  display: none;
+}
+
+#root .sgo-customer-header .header-logo,
+#root .sgo-customer-header .btn-login-nav {
+  text-decoration: none;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --sgo-nav-height: 4.25rem;
+    --sgo-nav-safe: env(safe-area-inset-bottom, 0px);
+    --sgo-nav-total: calc(var(--sgo-nav-height) + var(--sgo-nav-safe));
+    scroll-padding-bottom: var(--sgo-nav-total);
+  }
+
+  html #root {
+    padding-bottom: var(--sgo-nav-total);
+  }
+
+  #root .sgo-customer-header {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: .5rem;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: calc(.35rem + env(safe-area-inset-top, 0px)) max(.75rem, env(safe-area-inset-right, 0px)) .35rem max(.75rem, env(safe-area-inset-left, 0px));
+    border-radius: 0;
+    background: #fcf8ef;
+    z-index: 1010;
+  }
+
+  #root .sgo-customer-header .header-nav-links,
+  #root .sgo-customer-header .sgo-desktop-actions {
+    display: none;
+  }
+
+  #root .sgo-customer-header .header-logo {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: .45rem;
+  }
+
+  #root .sgo-customer-header .header-logo img {
+    display: block;
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    object-fit: contain;
+  }
+
+  #root .header-logo .sgo-mobile-brand {
+    display: block;
+    color: #103c2c;
+    font-size: clamp(.85rem, 3.7vw, 1rem);
+    line-height: 1.15;
+  }
+
+  .sgo-mobile-account {
+    position: relative;
+    display: block;
+    flex: none;
+  }
+
+  .sgo-account-toggle {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    min-height: 44px;
+    padding: .35rem .65rem;
+    border: 1px solid #c7d7c3;
+    border-radius: 999px;
+    background: #fffdf7;
+    color: #103c2c;
+    font-size: .8rem;
+    font-weight: 700;
+  }
+
+  .sgo-account-panel,
+  .sgo-mobile-more {
+    position: absolute;
+    width: min(16rem, calc(100vw - 2rem));
+    max-height: max(0px, calc(100dvh - var(--sgo-nav-total) - 4rem));
+    overflow-y: auto;
+    padding: .3rem;
+    border: 1px solid #c7d7c3;
+    border-radius: .9rem;
+    background: #fffdf7;
+    box-shadow: 0 .3rem 1rem rgb(16 60 44 / 15%);
+  }
+
+  .sgo-account-panel {
+    top: calc(100% + .4rem);
+    right: 0;
+  }
+
+  #root .sgo-mobile-account>.theme-selector-panel {
+    width: min(17.5rem, calc(100vw - 2rem));
+  }
+
+  .sgo-account-panel :is(a, button),
+  .sgo-mobile-more a {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    padding: .4rem .65rem;
+    border: 0;
+    border-radius: .45rem;
+    background: transparent;
+    color: #103c2c;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+  }
+
+  .sgo-account-panel :is(a, button):hover,
+  .sgo-mobile-more a:hover,
+  .sgo-mobile-more a[aria-current="page"] {
+    background: #e7eee1;
+  }
+
+  .sgo-mobile-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1000;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: .125rem;
+    box-sizing: border-box;
+    height: var(--sgo-nav-total);
+    margin: 0;
+    padding: .25rem max(.3rem, env(safe-area-inset-right, 0px)) calc(.25rem + var(--sgo-nav-safe)) max(.3rem, env(safe-area-inset-left, 0px));
+    border-top: 1px solid #c7d7c3;
+    background: #fcf8ef;
+    box-shadow: 0 -.2rem .75rem rgb(16 60 44 / 9%);
+  }
+
+  .sgo-mobile-nav> :is(a, button) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .2rem;
+    min-width: 0;
+    min-height: 44px;
+    padding: .125rem;
+    border: 0;
+    border-radius: .6rem;
+    background: transparent;
+    color: #103c2c;
+    font: inherit;
+    font-size: clamp(.6875rem, 2.8vw, .8rem);
+    font-weight: 650;
+    line-height: 1.15;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  .sgo-tab-icon {
+    display: grid;
+    place-items: center;
+    width: min(2.75rem, 100%);
+    height: 1.8rem;
+    border-radius: 999px;
+  }
+
+  .sgo-tab-icon svg {
+    width: clamp(1rem, 4.8vw, 1.25rem);
+    height: clamp(1rem, 4.8vw, 1.25rem);
+  }
+
+  .sgo-mobile-nav> :is(a[aria-current="page"], .sgo-more-active, button[aria-expanded="true"]) .sgo-tab-icon {
+    background: #dfeadd;
+    color: #1b5e20;
+  }
+
+  .sgo-mobile-more {
+    right: max(.5rem, env(safe-area-inset-right, 0px));
+    bottom: calc(100% + .35rem);
+  }
+
+  :is(.sgo-mobile-nav, .sgo-mobile-account) :is(a, button):focus-visible {
+    outline: 2px solid #ab4600;
+    outline-offset: -2px;
+  }
+}

@@ -1,0 +1,423 @@
+@media (max-width: 768px) {
+    #root {
+        --sgo-page-bg: #fcf8ef;
+        --sgo-surface: #fffdf7;
+        --sgo-ink: #103c2c;
+        --sgo-muted: #36563c;
+        --sgo-border: #c7d7c3;
+        --sgo-selected: #dfeadd;
+        --sgo-action: #ff6b00;
+        --sgo-gutter: clamp(.75rem, 4vw, 1.5rem);
+    }
+
+    /* Inicio */
+    #root .hero-section {
+        min-height: clamp(22rem, 66svh, 34rem);
+        align-items: flex-end;
+        margin: 0;
+        padding: clamp(6rem, 23svh, 13rem) 0 1.5rem;
+        border-radius: 0 0 1.5rem 1.5rem;
+        background: #103c2c;
+    }
+
+    /* Fondo principal de Vista Inicio */
+    #root .hero-overlay {
+        inset: 0;
+        margin: 0;
+        border-radius: inherit;
+        opacity: 1;
+        background:
+            linear-gradient(180deg, rgb(8 30 21 / 10%), rgb(8 30 21 / 94%) 74%),
+            url("../Img/fondo/2.jpg") center / cover no-repeat;
+    }
+
+    #root .hero-content {
+        padding-inline: var(--sgo-gutter);
+        color: #fffdf7;
+        text-align: left;
+    }
+
+    #root .hero-title {
+        max-width: 17ch;
+        margin-bottom: .65rem;
+        color: inherit;
+        font-size: clamp(1.9rem, 7.5vw, 3.2rem);
+        line-height: 1.05;
+        letter-spacing: -.04em;
+        text-wrap: balance;
+    }
+
+    #root .hero-highlight {
+        background: none;
+        -webkit-text-fill-color: currentColor;
+        color: #ffb474;
+    }
+
+    #root .hero-subtitle {
+        max-width: 34ch;
+        margin: 0 0 1rem;
+        color: #fffdf7;
+        font-size: 1rem;
+        line-height: 1.45;
+    }
+
+    #root .hero-buttons {
+        display: flex;
+        flex-flow: row wrap;
+        justify-content: flex-start;
+        gap: .5rem;
+    }
+
+    #root .hero-buttons a {
+        flex: 0 1 auto;
+    }
+
+    #root .hero-buttons button {
+        min-height: 44px;
+        max-width: none;
+        padding: .55rem .85rem;
+        border-radius: .65rem;
+    }
+
+    #root .hero-buttons .btn-primary-custom {
+        background: var(--sgo-action);
+        color: #182114;
+    }
+
+    #root .hero-buttons .btn-outline-custom {
+        border-color: #fffdf7;
+        color: #fffdf7;
+    }
+
+    #root .features-section {
+        padding: 1rem var(--sgo-gutter) 1.5rem;
+    }
+
+    #root .features-section>.row {
+        --bs-gutter-y: .6rem;
+    }
+
+    #root .feature-card {
+        display: grid;
+        grid-template-columns: 2rem minmax(0, 1fr);
+        column-gap: .7rem;
+        align-content: center;
+        margin: 0;
+        padding: .8rem .9rem;
+        border: 1px solid var(--sgo-border);
+        background: var(--sgo-surface);
+        box-shadow: none;
+        text-align: left;
+    }
+
+    #root .feature-icon {
+        grid-row: span 2;
+        align-self: center;
+        margin: 0;
+        color: #2e7d32;
+        font-size: 1.35rem;
+    }
+
+    #root .feature-card :is(h4, p) {
+        margin: 0;
+    }
+
+    #root .feature-card h4 {
+        color: var(--sgo-ink);
+        font-size: 1rem;
+    }
+
+    #root .feature-card p {
+        color: var(--sgo-muted);
+        font-size: .875rem;
+    }
+
+    /* Menú de platos */
+    #root .menu-layout {
+        min-height: 0;
+        padding: 1.1rem 0 1.6rem;
+        background: var(--sgo-page-bg);
+    }
+
+    #root .menu-layout .menu-layout-container {
+        display: block;
+        padding-inline: var(--sgo-gutter);
+    }
+
+    #root .menu-layout .menu-carrito {
+        display: none;
+    }
+
+    #root .menu-header {
+        margin-bottom: .75rem;
+    }
+
+    #root .menu-title {
+        color: var(--sgo-ink);
+        font-size: clamp(1.75rem, 6vw, 2.3rem);
+        letter-spacing: -.03em;
+    }
+
+    #root .menu-controls {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: .5rem;
+        margin-bottom: .85rem;
+        padding: 0 0 .65rem;
+        border-color: var(--sgo-border);
+    }
+
+    #root .menu-busqueda {
+        min-height: 46px;
+        max-width: none;
+        gap: .55rem;
+        padding-inline: .75rem;
+        border-color: var(--sgo-border);
+        border-radius: .75rem;
+        background: var(--sgo-surface);
+    }
+
+    #root .menu-busqueda input {
+        min-width: 0;
+        min-height: 44px;
+        font-size: 1rem;
+    }
+
+    #root .menu-busqueda:focus-within {
+        border-color: #2e7d32;
+        outline: 2px solid var(--sgo-selected);
+    }
+
+    /* #root .menu-filtros {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        gap: .4rem;
+        min-width: 0;
+        overflow-x: auto;
+        overscroll-behavior-inline: contain;
+        padding: .15rem .2rem .3rem;
+    } */
+
+    #root .btn-filter {
+        flex: 0 0 auto;
+        min-height: 44px;
+        padding-inline: .85rem;
+        border: 1px solid var(--sgo-border);
+        border-radius: 999px;
+        background: var(--sgo-surface);
+        color: var(--sgo-ink);
+        font-size: .875rem;
+    }
+
+    #root .btn-filter::after {
+        content: none;
+    }
+
+    #root .btn-filter.active {
+        border-color: #2e7d32;
+        background: var(--sgo-selected);
+    }
+
+    #root .menu-orden {
+        justify-self: end;
+    }
+
+    #root .btn-orden {
+        min-height: 44px;
+        border-color: var(--sgo-border);
+        background: var(--sgo-surface);
+        color: var(--sgo-ink);
+    }
+
+    #root .menu-layout .menu-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: .65rem;
+    }
+
+    #root .menu-grid .menu-card {
+        display: grid;
+        grid-template-columns: minmax(0, 32%) minmax(0, 1fr);
+        align-items: stretch;
+        border: 1px solid var(--sgo-border);
+        border-radius: .9rem;
+        background: var(--sgo-surface);
+        box-shadow: none;
+        transform: none;
+    }
+
+    #root .menu-grid .menu-card-image {
+        min-height: 7rem;
+        height: auto;
+        background: var(--sgo-selected);
+    }
+
+    #root .menu-grid .menu-card-image img {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: none;
+    }
+
+    #root .menu-grid .menu-card-badge {
+        inset: .3rem auto auto .3rem;
+        max-width: calc(100% - .6rem);
+        padding: .15rem .35rem;
+        font-size: .625rem;
+        overflow-wrap: anywhere;
+    }
+
+    #root .menu-grid .menu-card-body {
+        min-width: 0;
+        padding: .65rem .7rem;
+    }
+
+    #root .menu-grid .menu-card-header {
+        flex-direction: column;
+        gap: .2rem;
+    }
+
+    #root .menu-grid .menu-card-title {
+        color: var(--sgo-ink);
+        font-size: clamp(.95rem, 3.6vw, 1.12rem);
+        overflow-wrap: anywhere;
+    }
+
+    #root .menu-grid .menu-card-price {
+        color: #1b5e20;
+        font-size: .95rem;
+    }
+
+    #root .menu-grid .menu-card-desc {
+        margin: .2rem 0 .45rem;
+        color: var(--sgo-muted);
+        font-size: .8rem;
+        line-height: 1.35;
+        line-clamp: 2;
+        -webkit-line-clamp: 2;
+        overflow-wrap: anywhere;
+    }
+
+    #root .menu-grid .badge-cal {
+        padding: .12rem .35rem;
+        background: #e7eee1;
+        color: var(--sgo-muted);
+        font-size: .65rem;
+    }
+
+    #root .menu-grid .btn-agregar {
+        min-height: 44px;
+        padding: .35rem .5rem;
+        border-radius: .6rem;
+        font-size: .85rem;
+        line-height: 1.15;
+        transform: none;
+    }
+
+    #root .menu-grid .btn-agregar:not(:disabled) {
+        background: var(--sgo-action);
+        color: #182114;
+    }
+
+    /* Inicio de sesión y registro */
+    #root :is(.login-page, .registro-page) {
+        min-height: 0;
+        align-items: flex-start;
+        padding: clamp(.85rem, 4vw, 1.65rem) var(--sgo-gutter) 1.5rem;
+        background: var(--sgo-page-bg);
+    }
+
+    #root :is(.login-container, .registro-container) {
+        min-height: 0;
+        max-width: 30rem;
+        border: 1px solid var(--sgo-border);
+        border-radius: 1.15rem;
+        background: var(--sgo-surface);
+        box-shadow: 0 .4rem 1.5rem rgb(16 60 44 / 7%);
+    }
+
+    #root :is(.login-decoration, .registro-decoration, .login-logo, .registro-logo) {
+        display: none;
+    }
+
+    #root :is(.login-card, .registro-card) {
+        min-width: 0;
+        padding: clamp(.85rem, 4vw, 1.5rem);
+    }
+
+    #root :is(.login-header, .registro-header) {
+        margin-bottom: 1rem;
+        text-align: left;
+    }
+
+    #root :is(.login-title, .registro-title) {
+        margin: 0 0 .35rem;
+        color: var(--sgo-ink);
+        font-size: clamp(1.45rem, 6vw, 2rem);
+        line-height: 1.12;
+    }
+
+    #root :is(.login-subtitle, .registro-subtitle) {
+        margin: 0;
+        color: var(--sgo-muted);
+    }
+
+    #root :is(.login-form, .registro-form) {
+        gap: .65rem;
+    }
+
+    #root :is(.login-form, .registro-form) .input-capsule {
+        flex-direction: row;
+        min-height: 48px;
+        padding: .125rem .2rem;
+        border: 1px solid var(--sgo-border);
+        border-radius: .7rem;
+        background: #fff;
+    }
+
+    #root :is(.login-form, .registro-form) .input-capsule:focus-within {
+        border-color: #2e7d32;
+        box-shadow: 0 0 0 2px var(--sgo-selected);
+    }
+
+    #root :is(.login-form, .registro-form) .capsule-input {
+        min-width: 0;
+        min-height: 44px;
+        padding: .4rem .55rem;
+        font-size: 1rem;
+    }
+
+    #root :is(.login-form, .registro-form) .capsule-input::placeholder {
+        color: #586a61;
+    }
+
+    #root :is(.login-form, .registro-form) .icon-circle {
+        flex: none;
+        border: 0;
+        color: var(--sgo-muted);
+    }
+
+    #root :is(.login-form, .registro-form) .toggle-btn {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    #root :is(.btn-login, .btn-registro) {
+        min-height: 48px;
+        border-radius: .7rem;
+        background: var(--sgo-action);
+        color: #182114;
+    }
+
+    #root :is(.login-footer, .registro-footer) {
+        margin-top: .85rem;
+    }
+}
+
+@media (min-width: 640px) and (max-width: 768px) {
+    #root .menu-layout .menu-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}

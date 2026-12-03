@@ -55,7 +55,7 @@
   position: relative;
   height: 160px;
   overflow: hidden;
-  background: #F1F5F9;
+  background: var(--bg-gray);
   flex-shrink: 0;
 }
 
@@ -142,7 +142,7 @@
 
 .carrusel-item-tag {
   font-size: 0.65rem;
-  background: #F1F5F9;
+  background: var(--bg-gray);
   padding: 1px 8px;
   border-radius: 12px;
   color: var(--text-gray);
@@ -159,7 +159,7 @@
   justify-content: space-between;
   align-items: center;
   padding-top: 0.5rem;
-  border-top: 1px solid #F1F5F9;
+  border-top: 1px solid var(--border-color);
   margin-top: auto;
 }
 
@@ -184,7 +184,7 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 2px solid #E5E7EB;
+  border: 2px solid var(--border-color);
   background: white;
   color: var(--text-gray);
   font-size: 1rem;
@@ -215,7 +215,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  border: 2px solid #E5E7EB;
+  border: 2px solid var(--border-color);
   background:var(--bg-white);
   cursor: pointer;
   transition: all 0.3s ease;

@@ -200,3 +200,42 @@ npm --prefix .\Frontend-Management run build
 | Inventario compartido ausente | Sigo el [procedimiento de inventario compartido](#inventario-compartido). |
 
 Los archivos `.env` y `.env.local` son privados y están ignorados por Git. Antes de usar Git Branch Manager detengo los tres procesos con `Ctrl+C`. Si la opción de limpieza usa `git stash --all`, también puede guardar y retirar archivos ignorados.
+
+### Prevenir errores de CORS en SGO Management
+
+Si FastAPI registra `OPTIONS /api/v1/auth/login` con estado `400`, el navegador bloqueó el inicio de sesión antes de enviar las credenciales. `http://localhost:5174` y `http://127.0.0.1:5174` cuentan como orígenes distintos.
+
+En desarrollo uso el proxy de Vite. Management envía las peticiones a `/api/v1` en su propio puerto `5174` y Vite las reenvía a FastAPI en el puerto `8000`.
+
+1. En `Frontend-Management/vite.config.js`, agrego esta línea dentro del bloque `server` existente:
+
+   ```js
+   proxy: { "/api/v1": "http://127.0.0.1:8000" },
+   ```
+
+2. En `Frontend-Management/src/api.js`, configuro la URL base dentro de `axios.create`:
+
+   ```js
+   baseURL: import.meta.env.VITE_API_URL ||
+     (import.meta.env.DEV ? "/api/v1" : "http://127.0.0.1:8000/api/v1"),
+   ```
+
+3. En `Frontend-Management/.env.local`, guardo la ruta relativa y reinicio Vite con `npm run dev`:
+
+   ```dotenv
+   VITE_API_URL=/api/v1
+   ```
+
+Con FastAPI y Vite corriendo, inicio sesión con una cuenta de personal y verifico en **F12 → Red** que el `POST` a `http://localhost:5174/api/v1/auth/login` devuelve `200`. [Abrir SGO Management](http://localhost:5174/)
+
+Para las peticiones que van directamente a FastAPI, mantengo estos orígenes en `Backend/.env` junto con cualquier otro origen que use. Si cambio la lista, reinicio FastAPI.
+
+```dotenv
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174
+```
+
+# Otro error conocido + Solución
+
+![alt text](image.png)
+mkdir "C:\ProgramData\MySQL\MySQL Server 8.0\Uploads"
+net start MySQL80

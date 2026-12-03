@@ -1,0 +1,149 @@
+@media (min-width: 769px) {
+    :root {
+        --sgo-desktop-header-height: 3.75rem;
+        --sgo-desktop-gutter: clamp(1rem, 2.5vw, 2rem);
+        font-size: clamp(.9375rem, .9rem + .05vw, 1rem);
+        scroll-padding-top: var(--sgo-desktop-header-height);
+    }
+
+    #root {
+        width: min(100%, 74rem);
+    }
+
+    #root>.header-nav {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 1000;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        flex: 0 0 auto;
+        align-items: center;
+        gap: .75rem;
+        height: var(--sgo-desktop-header-height);
+        margin: 0;
+        padding: 0 var(--sgo-desktop-gutter);
+        border-bottom: 1px solid #c7d7c3;
+        border-radius: 0;
+        background: #fcf8ef;
+        box-shadow: none;
+    }
+
+    #root>.header-nav .header-logo {
+        justify-self: start;
+    }
+
+    #root>.header-nav .header-logo img {
+        display: block;
+        width: auto;
+        height: 2.65rem;
+        max-width: 6rem;
+        object-fit: contain;
+    }
+
+    #root>.header-nav .header-nav-links,
+    #root>.header-nav .header-actions {
+        min-width: 0;
+        gap: clamp(.4rem, 1vw, 1rem);
+    }
+
+    #root>.header-nav .header-nav-links a {
+        white-space: nowrap;
+    }
+
+    #root>.header-nav .header-actions>a {
+        min-height: 2.5rem;
+    }
+
+    #root .hero-section {
+        min-height: clamp(15rem, 40svh, 24rem);
+        margin-top: .75rem;
+        padding: clamp(1.25rem, 4svh, 2.5rem) var(--sgo-desktop-gutter);
+        border-radius: 1.25rem;
+    }
+
+    #root .hero-overlay {
+        inset: 0;
+        margin: 0;
+        border-radius: inherit;
+    }
+
+    #root .hero-title {
+        margin: 0 0 .65rem;
+        font-size: clamp(2rem, 3.4vw, 3.15rem);
+        line-height: 1.08;
+    }
+
+    #root .hero-subtitle {
+        margin-bottom: 1.1rem;
+        font-size: 1.05rem;
+    }
+
+    #root .features-section {
+        padding-block: 1.5rem 2rem;
+    }
+
+    #root .feature-card {
+        margin-top: 0;
+        padding: 1.15rem;
+    }
+
+    #root .feature-icon {
+        margin-bottom: .6rem;
+        font-size: 1.75rem;
+    }
+
+    #root .menu-layout {
+        min-height: 0;
+        padding-block: 1.25rem 2rem;
+    }
+
+    #root .menu-header {
+        margin-bottom: .75rem;
+    }
+
+    #root .menu-controls {
+        margin-bottom: 1rem;
+    }
+
+    #root> :is(.login-page, .registro-page, .recovery-page) {
+        display: grid;
+        flex: 0 0 auto;
+        place-items: center;
+        min-height: calc(100svh - var(--sgo-desktop-header-height));
+        padding: 1.25rem var(--sgo-desktop-gutter);
+        background: #fcf8ef;
+    }
+
+    #root :is(.login-container, .registro-container, .recovery-card) {
+        width: min(100%, 29rem);
+        min-height: 0;
+        border: 1px solid #c7d7c3;
+        border-radius: 1.15rem;
+        background: #fffdf7;
+        box-shadow: 0 .4rem 1.5rem rgb(16 60 44 / 8%);
+    }
+
+    #root :is(.login-decoration, .registro-decoration) {
+        display: none;
+    }
+
+    #root :is(.login-card, .registro-card, .recovery-card) {
+        min-width: 0;
+        padding: clamp(1rem, 2vw, 1.5rem);
+    }
+
+    #root :is(.login-title, .registro-title, .recovery-header h1) {
+        font-size: clamp(1.45rem, 2vw, 1.75rem);
+    }
+
+    #root>.footer {
+        margin-top: .75rem;
+        padding-block: 1.5rem 1rem;
+        border-radius: 1.2rem;
+    }
+
+    #root .footer-bottom {
+        margin-top: 1rem;
+        padding-top: .75rem;
+    }
+}

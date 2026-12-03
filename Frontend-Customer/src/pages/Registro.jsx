@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { register } from "../services/Auth";
-import logo from "../assets/Img/logos/logo.png";
+import logo from "../assets/Img/logos/LOGO.webp";
 
 import "../assets/CSS/global.css";
 import "../assets/CSS/registro.css";

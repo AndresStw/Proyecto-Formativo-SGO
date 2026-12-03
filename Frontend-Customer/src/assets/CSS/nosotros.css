@@ -43,7 +43,7 @@
   display: flex;
   justify-content: space-between;
   padding: 0.75rem 0;
-  border-bottom: 1px solid #F1F5F9;
+  border-bottom: 1px solid var(--border-color);
 }
 
 .info-lista li:last-child {
@@ -66,7 +66,7 @@
 .info-ubicacion {
   margin-top: 1.5rem;
   padding-top: 1.5rem;
-  border-top: 1px solid #F1F5F9;
+  border-top: 1px solid var(--border-color);
 }
 
 .info-ubicacion p {
@@ -114,7 +114,7 @@ width: 100% ;
 box-sizing: border-box ;
 padding: 0.75rem 1rem ;
 background-color: #FFFFFF ;
-border: 1px solid #E5E7EB ;
+border: 1px solid var(--border-color) ;
 color: var(--text-dark) ;
 border-radius: var(--border-radius-sm, 8px) ;
 font-size: 0.95rem;

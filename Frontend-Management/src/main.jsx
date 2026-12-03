@@ -44,8 +44,8 @@ import {
   Reports,
   Users,
 } from "./admin";
-import logo from "./assets/logo.png";
-import favicon from "../../Frontend-Customer/public/favicon.svg?url";
+import logo from "./assets/LOGO.webp";
+import favicon from "../../Frontend-Customer/public/LOGO.webp";
 import "../../Frontend-Customer/src/assets/CSS/brand.css";
 import "./styles.css";
 import { OrdersRevision, useOrdersUpdates } from "./realtime";

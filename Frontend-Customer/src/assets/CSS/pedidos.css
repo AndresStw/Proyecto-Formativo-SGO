@@ -63,7 +63,7 @@
   justify-content: space-between;
   align-items: center;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid #F1F5F9;
+  border-bottom: 1px solid var(--border-color);
   margin-bottom: 1rem;
 }
 
@@ -100,7 +100,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 0.35rem 0;
-  border-bottom: 1px solid #F1F5F9;
+  border-bottom: 1px solid var(--border-color);
   font-size: 0.9rem;
 }
 
@@ -126,7 +126,7 @@
   align-items: center;
   gap: 1rem;
   padding-top: 0.75rem;
-  border-top: 2px solid #F1F5F9;
+  border-top: 2px solid var(--border-color);
   margin-top: 0.5rem;
 }
 

@@ -1,27 +1,129 @@
 :root {
-  --primary: #2E7D32;
-  --primary-light: #4CAF50;
-  --primary-dark: #1B5E20;
-  --secondary: #FF6B00;
-  --secondary-light: #FF8C00;
-  --secondary-dark: #E05F00;
-  --btn: #FF6B00; /* Botones naranjas (paleta clara de la version en blanco) */
+  /* Colores de marca de Sabor Caleño SGO */
+  --primary: #2e7d32;
+  --primary-light: #4caf50;
+  --primary-dark: #1b5e20;
 
-  --bg-white: #FFFFFF;
-  --bg-light: #F8F9FA;
-  --bg-gray: #F1F5F9;
+  --secondary: #ff6b00;
+  --secondary-light: #ff8c00;
+  --secondary-dark: #e05f00;
+  --btn: var(--secondary);
+  --text-on-orange: #182114;
 
-  --text-dark: #1A1A2E;
-  --text-gray: #6B7280;
-  --text-light: #9CA3AF;
-  --text-white: #FFFFFF;
+  /* Fondos, bordes y texto */
+  --bg-light: #fcf8ef;
+  --bg-white: #fffdf7;
+  --bg-gray: #e7eee1;
+  --bg-active: #dfeadd;
+  --border-color: #c7d7c3;
+
+  --text-dark: #103c2c;
+  --text-gray: #36563c;
+  --text-light: #56705e;
+  --text-white: #ffffff;
 
   --border-radius: 16px;
   --border-radius-sm: 10px;
   --border-radius-lg: 24px;
-  --shadow-sm: 0 2px 8px rgba(0,0,0,0.06);
-  --shadow-md: 0 4px 16px rgba(0,0,0,0.10);
-  --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
 
-  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, .06);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, .10);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, .12);
+
+  --font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+/* Customer usa estos tokens en su hoja base. */
+:root:has(.header-nav) {
+  --text: var(--text-gray);
+  --text-h: var(--text-dark);
+  --bg: var(--bg-light);
+  --border: var(--border-color);
+  --heading: var(--font-family);
+  --sans: var(--font-family);
+}
+
+/* Customer */
+#root .header-nav {
+  background: var(--bg-white);
+  box-shadow: inset 0 -1px 0 var(--border-color);
+}
+
+#root .header-nav-links a:hover,
+#root .header-nav-links a.active,
+#root .header-nav-links a[aria-current="page"] {
+  background: var(--bg-active);
+  color: var(--text-dark);
+  border-radius: .5rem;
+}
+
+#root .header-nav-links a::after {
+  content: none;
+}
+
+#root .btn-primary-custom,
+#root .header-actions .btn-login-nav,
+#root .header-actions .btn-logout-nav,
+#root .btn-outline-custom:hover {
+  color: var(--text-on-orange);
+}
+
+#root .btn-outline-custom {
+  color: var(--primary-dark);
+  border-color: var(--primary);
+}
+
+#root .btn-outline-custom:hover {
+  background: var(--btn);
+  border-color: var(--btn);
+  color: var(--text-on-orange);
+}
+
+/* Management */
+#root .topbar,
+#root .panel {
+  border: 1px solid var(--border-color);
+}
+
+#root .module-nav a.active,
+#root .module-nav a[aria-current="page"],
+#root .tabs button.selected {
+  background: var(--bg-active);
+  color: var(--text-dark);
+}
+
+#root .module-nav a.active {
+  box-shadow: none;
+}
+
+#root .tabs button.selected {
+  border-color: var(--primary);
+}
+
+#root .topbar .icon-button,
+#root .page .secondary,
+#root .page .icon-button,
+#root .page .tabs button:not(.selected),
+#root .page .search {
+  background: var(--bg-white);
+  border-color: var(--border-color);
+}
+
+#root .topbar .icon-button:hover,
+#root .page .secondary:hover,
+#root .page .icon-button:hover,
+#root .page .tabs button:not(.selected):hover {
+  background: var(--bg-gray);
+}
+
+#root .page th {
+  background: var(--bg-gray);
+  color: var(--text-gray);
+}
+
+#root .login {
+  background: linear-gradient(155deg,
+      var(--bg-gray),
+      var(--bg-light) 65%,
+      var(--bg-white));
 }
