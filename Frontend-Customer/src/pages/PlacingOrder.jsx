@@ -1,3 +1,5 @@
+import { demoMode } from "../demo/config";
+import { customerStorage } from "../api/storage";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { crearPedido, vinculoPlato } from "../services/pedidos";
@@ -7,7 +9,7 @@ import "../assets/CSS/placing-order.css";
 export default function PlacingOrder() {
   const navigate = useNavigate();
   const [carrito] = useState(() =>
-    JSON.parse(localStorage.getItem("carrito") || "[]"),
+    JSON.parse(customerStorage.getItem("carrito") || "[]"),
   );
   const [pago, setPago] = useState("");
   const [metodos, setMetodos] = useState([]);
@@ -56,7 +58,7 @@ export default function PlacingOrder() {
         cantidad,
         observaciones: formulario.get("observaciones").trim() || null,
       });
-      localStorage.removeItem("carrito");
+      customerStorage.removeItem("carrito");
       navigate("/pedidos", { replace: true });
     } catch (err) {
       if (err.status === 401) {
@@ -91,7 +93,7 @@ export default function PlacingOrder() {
             </p>
             <label>
               Dirección de entrega
-              <input className="form-control" name="direccion" maxLength={255} required />
+              <input className="form-control" name="direccion" maxLength={255} required defaultValue={demoMode ? "Dirección de ejemplo" : undefined} readOnly={demoMode} />
             </label>
             <label>
               Método de pago

@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import require_admin
 from app.infrastructure.database.session import get_db
 from app.models.catalogos import MenuDiario
+from app.domain.enums.user_role import UserRole
 from app.models.user import User
 from app.models.user_session import UserSession
 from app.schemas import catalogo as schemas
@@ -67,6 +68,7 @@ def auditoria_accesos(
     consultas = db.execute(
         select(UserSession.id, User.id, User.email, UserSession.created_at)
         .join(User, User.id == UserSession.user_id)
+        .where(User.role != UserRole.CLIENTE)
         .order_by(UserSession.created_at.desc(), UserSession.id.desc())
         .offset(offset)
         .limit(limite)
@@ -111,6 +113,17 @@ def consultar_menu(fecha: date, db: Session = Depends(get_db)):
 def publicar_menu(fecha: date, datos: schemas.MenuDiarioWrite, db: Session = Depends(get_db)):
     try:
         menu = servicios_catalogo.publicar_menu(db, fecha, datos.productos)
+    except servicios_catalogo.ProductoNoEncontradoError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    return {"fecha": menu.fecha, "productos": menu.productos}
+
+
+@router.patch("/menu-diario/{fecha}", response_model=schemas.MenuDiarioResponse)
+def cambiar_plato_menu(fecha: date, datos: schemas.MenuDiarioPlatoUpdate, db: Session = Depends(get_db)):
+    try:
+        menu = servicios_catalogo.cambiar_plato_menu(db, fecha, datos.producto, datos.incluir)
     except servicios_catalogo.ProductoNoEncontradoError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
     except ValueError as error:

@@ -1,3 +1,4 @@
+import { customerStorage } from "../api/storage";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { FaChevronDown, FaPalette, FaUser } from "react-icons/fa";
@@ -18,7 +19,7 @@ export default function Header() {
   const signedIn = isAuthenticated();
   const isCustomer = signedIn && getUser()?.role === "CLIENTE";
 
-  const cart = JSON.parse(localStorage.getItem("carrito") || "[]");
+  const cart = JSON.parse(customerStorage.getItem("carrito") || "[]");
   const cartCount = cart.reduce(
     (total, item) => total + (item.cantidad || 1),
     0,

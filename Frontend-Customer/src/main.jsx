@@ -1,3 +1,4 @@
+import DemoNotice from "./demo/DemoNotice";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
@@ -15,6 +16,7 @@ import "./assets/CSS/customer-interactions.css";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
+    <DemoNotice />
     <App />
   </StrictMode>,
 );

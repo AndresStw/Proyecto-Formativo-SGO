@@ -1,3 +1,4 @@
+import { demoMode } from "../../Frontend-Customer/src/demo/config";
 import { createContext, useEffect, useState } from "react";
 import { storedToken, streamOrders } from "./api";
 
@@ -13,7 +14,7 @@ export function useOrdersUpdates(user, onEndSession) {
   const role = user?.role;
 
   useEffect(() => {
-    if (!role) return;
+    if (!role || demoMode) return;
     const controller = new AbortController();
     const token = storedToken();
     let previous;

@@ -11,6 +11,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "./assets/CSS/customer-mobile.css";
 import "./assets/CSS/page-fit.css";
 import "./assets/CSS/customer-desktop.css";
+import "./assets/CSS/customer-interactions.css";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

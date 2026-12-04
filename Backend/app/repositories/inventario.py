@@ -65,18 +65,14 @@ def get_insumo_por_nombre(
 
 def get_insumos(
     db: Session,
-    inventario_id: int
+    inventario_id: int,
+    *,
+    incluir_inactivos: bool = False,
 ) -> list[Insumo]:
-    return list(
-        db.scalars(
-            select(Insumo)
-            .where(
-                Insumo.idInventario == inventario_id,
-                Insumo.activo == True
-            )
-            .order_by(Insumo.nombre)
-        ).all()
-    )
+    consulta = select(Insumo).where(Insumo.idInventario == inventario_id)
+    if not incluir_inactivos:
+        consulta = consulta.where(Insumo.activo.is_(True))
+    return list(db.scalars(consulta.order_by(Insumo.nombre)))
 
 
 def crear_insumo(

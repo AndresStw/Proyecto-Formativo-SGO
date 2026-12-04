@@ -104,6 +104,14 @@ def editar_producto(datos: schemas.ProductoWrite, producto_id: int = Path(gt=0),
         raise _error_catalogo(error) from error
 
 
+@productos_router.patch("/inactivar", dependencies=[Depends(require_admin)])
+def inactivar_productos(datos: schemas.ProductosInactivar, db: Session = Depends(get_db)):
+    try:
+        return {"inactivados": catalogo_service.inactivar_productos(db, datos.productos)}
+    except catalogo_service.CatalogoError as error:
+        raise _error_catalogo(error) from error
+
+
 @productos_router.delete(
     "/{producto_id}", response_model=schemas.ProductoResponse,
     dependencies=[Depends(require_admin)],

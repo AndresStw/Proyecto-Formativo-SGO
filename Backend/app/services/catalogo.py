@@ -81,8 +81,8 @@ def listar_productos(
         nombre_categoria=tipo.nombre_tipo if tipo is not None else None,
         busqueda=texto or None,
         orden=orden,
-        solo_disponibles=solo_disponibles,
-        producto_ids=menu.productos if menu else None,
+        solo_disponibles=solo_disponibles or menu_del_dia,
+        producto_ids=(menu.productos if menu else []) if menu_del_dia else None,
     )
 
 
@@ -119,6 +119,19 @@ def inactivar_producto(db: Session, producto_id: int) -> Plato:
     plato.disponible = False
     db.commit()
     return plato
+
+
+def inactivar_productos(db: Session, productos: list[int]) -> list[int]:
+    ids = sorted(set(productos))
+    platos = list(db.scalars(
+        select(Plato).where(Plato.idPlato.in_(ids)).order_by(Plato.idPlato).with_for_update()
+    ))
+    if len(platos) != len(ids):
+        raise ProductoNoEncontradoError("Uno o más platos dejaron de existir. Actualiza el catálogo.")
+    for plato in platos:
+        plato.disponible = False
+    db.commit()
+    return ids
 
 
 def guardar_categoria(
@@ -162,20 +175,52 @@ def cambiar_estado_metodo_pago(db: Session, metodo_id: int, activo: bool) -> Met
     return metodo
 
 
-def publicar_menu(db: Session, fecha, productos: list[int]) -> MenuDiario:
-    seleccion = list(dict.fromkeys(productos))
-    disponibles = set(db.scalars(select(Plato.idPlato).where(Plato.idPlato.in_(seleccion))))
-    if not disponibles.issuperset(seleccion):
-        raise ProductoNoEncontradoError("Uno de los platos del menú no existe.")
-
-    menu = db.get(MenuDiario, fecha, with_for_update=True)
-    if menu is None:
-        menu = MenuDiario(fecha=fecha)
-        db.add(menu)
-    menu.productos = seleccion
+def _guardar_menu(db: Session, menu: MenuDiario, productos: list[int]) -> MenuDiario:
+    menu.productos = productos
     try:
         db.commit()
     except IntegrityError:
         db.rollback()
         raise ValueError("El menú cambió durante la publicación. Vuelve a cargarlo.") from None
     return menu
+
+
+def publicar_menu(db: Session, fecha, productos: list[int]) -> MenuDiario:
+    seleccion = list(dict.fromkeys(productos))
+    elegidos = dict(db.execute(
+        select(Plato.idPlato, Plato.disponible)
+        .where(Plato.idPlato.in_(seleccion)).order_by(Plato.idPlato).with_for_update()
+    ).all())
+    if len(elegidos) != len(seleccion):
+        raise ProductoNoEncontradoError("Uno de los platos del menú ya no existe.")
+    if not all(elegidos.values()):
+        raise ValueError("Hay platos inactivos en la selección. Actualiza el catálogo y vuelve a elegir.")
+
+    menu = db.get(MenuDiario, fecha, with_for_update=True)
+    if menu is None:
+        menu = MenuDiario(fecha=fecha)
+        db.add(menu)
+    return _guardar_menu(db, menu, seleccion)
+
+
+def cambiar_plato_menu(db: Session, fecha, producto: int, incluir: bool) -> MenuDiario:
+    if incluir:
+        plato = db.get(Plato, producto, with_for_update=True)
+        if plato is None:
+            raise ProductoNoEncontradoError("El plato ya no existe.")
+        if not plato.disponible:
+            raise ValueError("Este plato está inactivo. Actualiza el catálogo y vuelve a elegir.")
+
+    menu = db.get(MenuDiario, fecha, with_for_update=True)
+    if menu is None:
+        menu = MenuDiario(fecha=fecha, productos=[])
+        db.add(menu)
+    seleccion = list(dict.fromkeys(menu.productos))
+    if incluir and producto not in seleccion:
+        if len(seleccion) >= 500:
+            raise ValueError("El menú admite hasta 500 platos.")
+        seleccion.append(producto)
+    if not incluir and producto in seleccion:
+        seleccion.remove(producto)
+
+    return _guardar_menu(db, menu, seleccion)

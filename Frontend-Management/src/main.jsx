@@ -1,25 +1,24 @@
+import { demoMode } from "../../Frontend-Customer/src/demo/config";
+import DemoNotice from "../../Frontend-Customer/src/demo/DemoNotice";
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  BrowserRouter,
-  Navigate,
-  NavLink,
-  Route,
-  Routes,
-} from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import {
   FiBarChart2,
-  FiBookOpen,
   FiCalendar,
   FiClipboard,
   FiCreditCard,
   FiGrid,
-  FiHome,
-  FiList,
-  FiLogOut,
   FiPackage,
-  FiUsers,
 } from "react-icons/fi";
+import {
+  FaHome,
+  FaList,
+  FaSignOutAlt,
+  FaUser,
+  FaUtensils,
+} from "react-icons/fa";
+import { DesktopModules, MobileModules } from "./ModuleNavigation";
 import {
   canServeTables,
   errorText,
@@ -48,20 +47,22 @@ import logo from "./assets/LOGO.webp";
 import favicon from "../../Frontend-Customer/public/LOGO.webp";
 import "../../Frontend-Customer/src/assets/CSS/brand.css";
 import "./styles.css";
+import "./workspace.css";
+import "./mobile-workspace.css";
 import { OrdersRevision, useOrdersUpdates } from "./realtime";
 
 const menu = [
   {
     href: "/",
     name: "Resumen",
-    icon: FiHome,
+    icon: FaHome,
     page: Dashboard,
     allowed: (role) => !isAdmin(role),
   },
   {
     href: "/admin",
     name: "Resumen",
-    icon: FiHome,
+    icon: FaHome,
     page: AdminDashboard,
     allowed: isAdmin,
   },
@@ -96,7 +97,7 @@ const menu = [
   {
     href: "/catalogo",
     name: "Catálogo",
-    icon: FiBookOpen,
+    icon: FaUtensils,
     page: Catalog,
     allowed: seesOrders,
   },
@@ -123,8 +124,8 @@ const menu = [
   },
   {
     href: "/usuarios",
-    name: "Usuarios",
-    icon: FiUsers,
+    name: "Personal",
+    icon: FaUser,
     page: Users,
     allowed: isAdmin,
   },
@@ -138,7 +139,7 @@ const menu = [
   {
     href: "/auditoria",
     name: "Accesos",
-    icon: FiList,
+    icon: FaList,
     page: AccessHistory,
     allowed: isAdmin,
   },
@@ -166,7 +167,7 @@ function Login({ signIn, notice }) {
     setBusy(true);
     setError("");
     try {
-      await signIn({
+      await signIn(demoMode ? undefined : {
         email: form.get("email").trim(),
         password: form.get("password"),
       });
@@ -184,27 +185,29 @@ function Login({ signIn, notice }) {
         <Brand />
         <form className="login-content" onSubmit={submit}>
           <h1 id="login-title">Inicia sesión</h1>
-          <p>Ingresa con tu cuenta de personal.</p>
+          <p>{demoMode ? "Explora el panel con una cuenta de administración de prueba." : "Ingresa con tu cuenta de personal."}</p>
           {(error || notice) && (
             <p className="error" role="alert">
               {error || notice}
             </p>
           )}
-          <label>
-            Correo electrónico
-            <input name="email" type="email" autoComplete="username" required />
-          </label>
-          <label>
-            Contraseña
-            <input
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-            />
-          </label>
+          {!demoMode && <>
+            <label>
+              Correo electrónico
+              <input name="email" type="email" autoComplete="username" required />
+            </label>
+            <label>
+              Contraseña
+              <input
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+              />
+            </label>
+          </>}
           <button className="primary" disabled={busy}>
-            {busy ? "Ingresando…" : "Iniciar sesión"}
+            {busy ? "Ingresando…" : demoMode ? "Entrar como administrador demo" : "Iniciar sesión"}
           </button>
         </form>
       </section>
@@ -264,7 +267,7 @@ function App() {
   }, [clear, request]);
 
   async function signIn(credentials) {
-    const { data } = await http.post("/auth/login", credentials);
+    const { data } = await http.post(demoMode ? "/auth/demo" : "/auth/login", credentials);
     if (!isStaff(data.user)) {
       if (data.access_token) {
         try {
@@ -319,24 +322,6 @@ function App() {
         </a>
         <header className="topbar">
           <Brand />
-          <nav className="module-nav" aria-label="Módulos del personal">
-            {links.map(({ href, name, icon: Icon }) => (
-              <NavLink key={href} to={href} end={href === "/"}>
-                <Icon aria-hidden="true" />
-                {name}
-                {updates.count > 0 &&
-                  ((href === "/caja" && user.role === "CAJERO") ||
-                    (href === "/pedidos" && user.role === "MESERO")) && (
-                    <span
-                      className="notification-count"
-                      aria-label={`${updates.count} pedidos`}
-                    >
-                      {updates.count}
-                    </span>
-                  )}
-              </NavLink>
-            ))}
-          </nav>
           <div className="account">
             <div>
               <strong>{fullName(user)}</strong>
@@ -350,10 +335,11 @@ function App() {
               onClick={signOut}
               disabled={logout.busy}
             >
-              <FiLogOut aria-hidden="true" />
+              <FaSignOutAlt aria-hidden="true" />
             </button>
           </div>
         </header>
+        <DesktopModules links={links} role={user.role} count={updates.count} />
         <main className="page" id="contenido" tabIndex={-1}>
           {updates.notice && (
             <p className="notice" role="status">
@@ -381,6 +367,7 @@ function App() {
             />
           </Routes>
         </main>
+        <MobileModules links={links} role={user.role} count={updates.count} />
       </div>
     </OrdersRevision.Provider>
   );
@@ -391,6 +378,7 @@ document.querySelector('link[rel="icon"]').href = favicon;
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <BrowserRouter>
+      <DemoNotice />
       <App />
     </BrowserRouter>
   </StrictMode>,

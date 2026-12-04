@@ -124,14 +124,15 @@ def registrar_insumo(
 
 def listar_insumos(
     db: Session,
-    administrador: User
+    administrador: User,
+    *,
+    incluir_inactivos: bool = False,
 ) -> list[Insumo]:
 
     inventario = obtener_inventario_compartido(db)
 
     return repo.get_insumos(
-        db,
-        inventario.idInventario
+        db, inventario.idInventario, incluir_inactivos=incluir_inactivos,
     )
 
 
@@ -265,9 +266,9 @@ def registrar_movimiento(
         cantidad = Decimal(str(data.cantidad))
         stock_actual = Decimal(str(insumo.stockActual))
 
-        if cantidad <= 0:
+        if cantidad < 0 or (cantidad == 0 and data.tipoMovimiento != "Ajuste"):
             raise CantidadInvalidaError(
-                "La cantidad debe ser mayor que cero."
+                "La cantidad debe ser mayor que cero para entradas y salidas."
             )
 
         if data.tipoMovimiento == "Entrada":

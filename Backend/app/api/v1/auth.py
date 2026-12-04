@@ -28,6 +28,7 @@ from app.schemas.auth import (
     StaffUserCreateRequest,
 )
 from app.schemas.user import UserResponse
+from pydantic import BaseModel, ConfigDict
 from app.services.auth_service import (
     AuthenticationError,
     PasswordResetError,
@@ -143,8 +144,10 @@ def list_python_users(
     current_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    """Lista cuentas para administradores, sin exponer hashes de contraseña."""
-    return db.scalars(select(User).order_by(User.id)).all()
+    """Lista solamente las cuentas del personal del restaurante."""
+    return db.scalars(
+        select(User).where(User.role != UserRole.CLIENTE).order_by(User.id)
+    ).all()
 
 
 def _create_staff_account(data: StaffUserCreateRequest, db: Session):
@@ -242,7 +245,7 @@ def _managed_user(db: Session, admin: User, user_id: int) -> User:
         raise HTTPException(status_code=404, detail="La cuenta no existe.")
     if (
         account.id == admin.id
-        or account.role == UserRole.SUPER_ADMIN
+        or account.role in (UserRole.SUPER_ADMIN, UserRole.CLIENTE)
         or (account.role == UserRole.ADMIN and admin.role != UserRole.SUPER_ADMIN)
     ):
         raise HTTPException(status_code=403, detail="Esta cuenta no se puede administrar desde aquí.")
@@ -259,6 +262,38 @@ def update_managed_user(
     return _update_profile(data, _managed_user(db, admin, user_id), db)
 
 
+def _revoke_sessions(db: Session, account_id: int) -> None:
+    db.execute(
+        update(UserSession)
+        .where(UserSession.user_id == account_id, UserSession.is_active.is_(True))
+        .values(is_active=False, revoked_at=datetime.now(timezone.utc).replace(tzinfo=None))
+    )
+
+
+class StaffRoleUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    role: UserRole
+
+
+@router.patch("/users/{user_id}/role", response_model=UserResponse)
+def change_staff_role(
+    user_id: int,
+    data: StaffRoleUpdate,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    if admin.role != UserRole.SUPER_ADMIN:
+        raise HTTPException(status_code=403, detail="Solo Superadministración puede cambiar roles.")
+    if data.role in (UserRole.CLIENTE, UserRole.SUPER_ADMIN):
+        raise HTTPException(status_code=422, detail="Elige un rol operativo del restaurante.")
+    account = _managed_user(db, admin, user_id)
+    if account.role != data.role:
+        account.role = data.role
+        _revoke_sessions(db, account.id)
+        db.commit()
+    return account
+
+
 @router.delete("/users/{user_id}", status_code=204)
 def deactivate_managed_user(
     user_id: int,
@@ -267,9 +302,7 @@ def deactivate_managed_user(
 ):
     account = _managed_user(db, admin, user_id)
     account.is_active = False
-    db.execute(update(UserSession).where(
-        UserSession.user_id == account.id, UserSession.is_active.is_(True)
-    ).values(is_active=False, revoked_at=datetime.now(timezone.utc).replace(tzinfo=None)))
+    _revoke_sessions(db, account.id)
     db.commit()
     return Response(status_code=204)
 

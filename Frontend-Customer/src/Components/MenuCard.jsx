@@ -13,17 +13,17 @@ import React from "react";
 import { PiStarThin } from "react-icons/pi";
 import { CiTimer } from "react-icons/ci";
 import { FaFire } from "react-icons/fa";
+import { imagenPlaceholder, mostrarImagenDeRespaldo } from "../utils/imagenes";
 import "../assets/CSS/menu-card.css";
 
 function MenuCard({ producto, onAgregar }) {
   const noDisponible = producto.disponible === false;
-  const imagenDefault = producto.imagen || "/assets/Img/platos/default.jpg";
   const etiqueta = noDisponible ? "No disponible" : producto.badge;
 
   return (
     <div className={`menu-card ${noDisponible ? "menu-card--agotado" : ""}`}>
       <div className="menu-card-image">
-        <img src={imagenDefault} alt={producto.nombre} />
+        <img src={producto.imagen || imagenPlaceholder} alt={producto.nombre} onError={mostrarImagenDeRespaldo} />
         {etiqueta && (
           <span
             className={`menu-card-badge ${noDisponible ? "menu-card-badge--agotado" : ""}`}

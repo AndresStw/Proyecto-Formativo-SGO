@@ -1,14 +1,17 @@
+import { demoAdapter, demoMode } from "../demo/config";
+import { customerStorage } from "../api/storage";
 import axios from "axios";
 
-export const getToken = () => localStorage.getItem("token");
+export const getToken = () => customerStorage.getItem("token");
 
 export function clearAuth() {
   for (const clave of ["token", "user", "userEmail"]) {
-    localStorage.removeItem(clave);
+    customerStorage.removeItem(clave);
   }
 }
 
 export const api = axios.create({
+  ...(demoMode ? { adapter: demoAdapter("customer") } : {}),
   baseURL: import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api/v1",
   timeout: 10000,
 });

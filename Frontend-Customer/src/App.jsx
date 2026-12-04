@@ -1,6 +1,7 @@
+import { demoMode } from "./demo/config";
 import MobileNav from "./Components/MobileNav.jsx";
 // src/App.jsx
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 import Header from "./Components/Header";
 import Footer from "./Components/Footer";
 import Inicio from "./pages/Inicio";
@@ -25,13 +26,13 @@ function App() {
         <Route path="/" element={<Inicio />} />
         <Route path="/menu" element={<Menu />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/registro" element={<Registro />} />
+        <Route path="/registro" element={demoMode ? <Navigate to="/login" replace /> : <Registro />} />
         <Route path="/carrito" element={<Carrito />} />
         <Route path="/nosotros" element={<Nosotros />} />
-        <Route path="/recuperar-contrasena" element={<RecuperarClave />} />
+        <Route path="/recuperar-contrasena" element={demoMode ? <Navigate to="/login" replace /> : <RecuperarClave />} />
         <Route
           path="/reset-password"
-          element={<RecuperarClave restablecer />}
+          element={demoMode ? <Navigate to="/login" replace /> : <RecuperarClave restablecer />}
         />
         <Route element={<ProtectedRoute />}>
           <Route path="/perfil" element={<Perfil />} />

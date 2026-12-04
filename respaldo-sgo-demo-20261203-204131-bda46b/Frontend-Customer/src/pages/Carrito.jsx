@@ -13,6 +13,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate }from "react-router-dom";
 import CartItem from "../Components/CartItem";
+import { mostrarCarritoVacio } from "../utils/customerFeedback";
 import "../assets/CSS/carrito.css";
 
 function Carrito() {
@@ -63,7 +64,7 @@ function Carrito() {
 
   const handleCheckout = () => {
     if (items.length === 0) {
-      alert("Tu carrito está vacío");
+      void mostrarCarritoVacio();
       return;
     }
     navigate("/placing-order");
@@ -87,7 +88,7 @@ function Carrito() {
   }
 
   return (
-    <div className="container py-5">
+    <div className="container py-5 carrito-page">
       <h2 className="carrito-titulo">
         <i className="fa-solid fa-basket-shopping me-2"></i>
         Mi Pedido

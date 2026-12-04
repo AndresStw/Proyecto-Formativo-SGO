@@ -10,6 +10,7 @@
     - Botnn para proceder al pago (redirige a placing-order)
   */
 
+import { customerStorage } from "../api/storage";
 import { useState, useEffect } from "react";
 import { Link, useNavigate }from "react-router-dom";
 import CartItem from "../Components/CartItem";
@@ -23,7 +24,7 @@ function Carrito() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const carritoGuardado = localStorage.getItem("carrito");
+    const carritoGuardado = customerStorage.getItem("carrito");
     if (carritoGuardado) {
       const carrito = JSON.parse(carritoGuardado);
       setItems(carrito);
@@ -40,7 +41,7 @@ function Carrito() {
   };
 
   const guardarCarrito = (nuevoCarrito) => {
-    localStorage.setItem("carrito", JSON.stringify(nuevoCarrito));
+    customerStorage.setItem("carrito", JSON.stringify(nuevoCarrito));
     setItems(nuevoCarrito);
     calcularTotales(nuevoCarrito);
   };

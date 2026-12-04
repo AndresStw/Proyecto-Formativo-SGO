@@ -1,7 +1,8 @@
+import { demoMode } from "../demo/config";
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import logo from "../assets/Img/logos/LOGO.webp";
-import { clearAuth, login, logout } from "../services/Auth";
+import { clearAuth, login, loginDemo, logout } from "../services/Auth";
 import "../assets/CSS/global.css";
 import "../assets/CSS/login.css";
 
@@ -21,7 +22,7 @@ function Login() {
     setEsPersonal(false);
     setCargando(true);
     try {
-      const { user } = await login(email.trim(), password);
+      const { user } = demoMode ? await loginDemo() : await login(email.trim(), password);
       if (user.role !== "CLIENTE") {
         await logout().catch(() => {});
         clearAuth();
@@ -46,7 +47,7 @@ function Login() {
             <img src={logo} alt="Sabor Caleño" className="login-logo" />
             <h2 className="login-title">¡Bienvenido de vuelta!</h2>
             <p className="login-subtitle">
-              Inicia sesión para disfrutar de la mejor sazón valluna
+              {demoMode ? "Usa la cuenta de prueba para explorar el menú y hacer un pedido." : "Inicia sesión para disfrutar de la mejor sazón valluna"}
             </p>
           </div>
 
@@ -72,67 +73,69 @@ function Login() {
           )}
 
           <form onSubmit={handleSubmit} className="login-form">
-            {/* Campo Correo: Ícono de usuario dentro de la bolita izquierda */}
-            <div className="form-group">
-              <div className="input-capsule">
-                <div className="icon-circle">
-                  <i className="fa-solid fa-user"></i>
+            {!demoMode && <>
+              {/* Campo Correo: Ícono de usuario dentro de la bolita izquierda */}
+              <div className="form-group">
+                <div className="input-capsule">
+                  <div className="icon-circle">
+                    <i className="fa-solid fa-user"></i>
+                  </div>
+                  <input
+                    type="email"
+                    className="capsule-input"
+                    placeholder="correo@ejemplo.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
                 </div>
-                <input
-                  type="email"
-                  className="capsule-input"
-                  placeholder="correo@ejemplo.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
               </div>
-            </div>
 
-            {/* Campo Contraseña: Ícono de candado dentro de la bolita derecha */}
-            <div className="form-group">
-              <div className="input-capsule">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  className="capsule-input"
-                  placeholder="Ingresa tu contraseña"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-                <button
-                  type="button"
-                  className="icon-circle toggle-btn"
-                  onClick={() => setShowPassword((visible) => !visible)}
-                  aria-label="Mostrar u ocultar contraseña"
-                >
-                  <i
-                    className={`fa-solid ${showPassword ? "fa-lock-open" : "fa-lock"}`}
-                  ></i>
-                </button>
+              {/* Campo Contraseña: Ícono de candado dentro de la bolita derecha */}
+              <div className="form-group">
+                <div className="input-capsule">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    className="capsule-input"
+                    placeholder="Ingresa tu contraseña"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="icon-circle toggle-btn"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    aria-label="Mostrar u ocultar contraseña"
+                  >
+                    <i
+                      className={`fa-solid ${showPassword ? "fa-lock-open" : "fa-lock"}`}
+                    ></i>
+                  </button>
+                </div>
               </div>
-            </div>
 
-            {/* Enlace ¿Olvidaste tu contraseña? */}
-            <div className="forgot-password-container">
-              <Link to="/recuperar-contrasena" className="forgot-link">
-                ¿Olvidaste tu contraseña?
-              </Link>
-            </div>
+              {/* Enlace ¿Olvidaste tu contraseña? */}
+              <div className="forgot-password-container">
+                <Link to="/recuperar-contrasena" className="forgot-link">
+                  ¿Olvidaste tu contraseña?
+                </Link>
+              </div>
+            </>}
 
             {/* Botón Verde Plano con border-radius de 10px */}
             <button type="submit" className="btn-login" disabled={cargando}>
-              {cargando ? "Ingresando..." : "Iniciar Sesión"}
+              {cargando ? "Ingresando..." : demoMode ? "Entrar como cliente demo" : "Iniciar Sesión"}
             </button>
           </form>
 
           <div className="login-footer">
-            <p>
+            {!demoMode && <p>
               ¿No tienes cuenta?{" "}
               <Link to="/registro" className="register-link">
                 Regístrate aquí
               </Link>
-            </p>
+            </p>}
             <Link to="/" className="back-link">
               <i className="fa-solid fa-arrow-left me-1"></i> Volver al Inicio
             </Link>

@@ -3,7 +3,7 @@
 from datetime import date
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import PositiveInt, BaseModel, ConfigDict, Field
 
 from app.domain.catalogo import slug_categoria
 
@@ -107,8 +107,17 @@ class MetodoPagoResponse(MetodoPagoWrite, MetodoPagoEstado):
         return cls(id=metodo.idMetodoPago, nombre=metodo.metodo, activo=metodo.activo)
 
 
+class ProductosInactivar(BaseModel):
+    productos: list[PositiveInt] = Field(min_length=1)
+
+
 class MenuDiarioWrite(BaseModel):
-    productos: list[int] = Field(min_length=1, max_length=500)
+    productos: list[PositiveInt] = Field(max_length=500)
+
+
+class MenuDiarioPlatoUpdate(BaseModel):
+    producto: PositiveInt
+    incluir: bool
 
 
 class MenuDiarioResponse(BaseModel):

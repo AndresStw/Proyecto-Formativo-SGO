@@ -75,7 +75,7 @@ class MovimientoInventarioCreate(BaseModel):
     )
 
     cantidad: Decimal = Field(
-        gt=0,
+        ge=0,
         description="Cantidad del movimiento"
     )
 

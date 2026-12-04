@@ -9,6 +9,7 @@
     - Carrito lateral con total
 */
 
+import { customerStorage } from "../api/storage";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaCheckDouble, FaPaperPlane, FaWhatsapp } from "react-icons/fa";
@@ -27,7 +28,7 @@ function ChatPedido() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = customerStorage.getItem("token");
     if (!token) {
       navigate("/login");
     }

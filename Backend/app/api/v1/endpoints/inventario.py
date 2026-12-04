@@ -68,11 +68,12 @@ def crear_insumo(
     response_model=list[InsumoResponse]
 )
 def listar_insumos(
+    incluir_inactivos: bool = False,
     db: Session = Depends(get_db),
-    administrador: User = Depends(require_admin)
+    administrador: User = Depends(require_admin),
 ):
     try:
-        return servicio.listar_insumos(db, administrador)
+        return servicio.listar_insumos(db, administrador, incluir_inactivos=incluir_inactivos)
 
     except servicio.InventarioNoEncontradoError as error:
         raise HTTPException(

@@ -173,3 +173,73 @@ def test_ep06_caja_cobra_entregado_y_bloquea_ventas_tras_cerrar(client, db_sessi
     assert cierre.json()["ventas"]["cantidad"] == 1
     assert client.post(f"{siguiente}/pagar", headers=caja_headers, json={"metodo_pago": "Nequi"}).status_code == 409
     assert client.get("/api/v1/caja/reporte", headers=caja_headers).json() == cierre.json()
+
+
+def test_menu_publico_solo_muestra_seleccion_activa_y_permite_vaciarla(client, db_session):
+    datos = _sembrar_catalogos(db_session)
+    admin = _headers(client, _sembrar_cuenta(db_session, UserRole.ADMIN))
+    plato = datos["plato_disponible"].idPlato
+    date = datetime.now(ZONA_RESTAURANTE).date()
+    path = f"/api/v1/admin/menu-diario/{date}"
+    public = "/api/v1/productos?menu_del_dia=true"
+
+    assert client.get(public).json() == []
+    add = {"producto": plato, "incluir": True}
+    assert client.patch(path, headers=admin, json=add).json()["productos"] == [plato]
+    assert client.patch(path, headers=admin, json=add).json()["productos"] == [plato]
+    assert [item["id"] for item in client.get(public).json()] == [plato]
+
+    bulk = "/api/v1/productos/inactivar"
+    assert client.patch(bulk, headers=admin, json={"productos": [plato, 99999]}).status_code == 404
+    assert [item["id"] for item in client.get(public).json()] == [plato]
+    assert client.patch(bulk, headers=admin, json={"productos": [plato]}).json() == {
+        "inactivados": [plato]
+    }
+    assert client.get(public).json() == []
+    assert client.put(path, headers=admin, json={"productos": [plato]}).status_code == 409
+    assert client.patch(path, headers=admin, json={"producto": plato, "incluir": False}).status_code == 200
+    assert client.get(path, headers=admin).json()["productos"] == []
+
+
+def test_solo_superadmin_reasigna_roles_a_personal(client, db_session):
+    super_admin = _sembrar_cuenta(db_session, UserRole.SUPER_ADMIN)
+    admin = _sembrar_cuenta(db_session, UserRole.ADMIN)
+    staff = _sembrar_cuenta(db_session, UserRole.MESERO)
+    customer = _sembrar_cuenta(db_session, UserRole.CLIENTE)
+    auth = _headers(client, super_admin)
+    staff_session = _headers(client, staff)
+    path = f"/api/v1/auth/users/{staff.id}/role"
+
+    assert customer.email not in {item["email"] for item in client.get("/api/v1/auth/users", headers=auth).json()}
+    assert client.patch(path, headers=_headers(client, admin), json={"role": "COCINERO"}).status_code == 403
+    assert client.patch(f"/api/v1/auth/users/{customer.id}/role", headers=auth, json={"role": "CAJERO"}).status_code == 403
+    assert client.patch(path, headers=auth, json={"role": "SUPER_ADMIN"}).status_code == 422
+    change = client.patch(path, headers=auth, json={"role": "COCINERO"})
+    assert change.status_code == 200, change.text
+    assert change.json()["role"] == "COCINERO"
+    assert client.get("/api/v1/auth/me", headers=staff_session).status_code == 401
+
+
+def test_inventario_archivado_y_ajuste_a_cero(client, db_session):
+    admin = _sembrar_cuenta(db_session, UserRole.ADMIN)
+    inventory = Inventario(idAdministrador=admin.id, insumos=[
+        Insumo(nombre="Arroz", unidadMedida="kg", stockActual=3, stockMinimo=2),
+    ])
+    db_session.add(inventory)
+    db_session.commit()
+    auth = _headers(client, admin)
+
+    stock = "/api/v1/inventario/insumos"
+    item = client.get(stock, headers=auth).json()[0]
+    item_id = item["idInsumo"]
+    base = f"{stock}/{item_id}"
+    adjustment = client.post("/api/v1/inventario/movimientos", headers=auth, json={
+        "idInsumo": item_id, "tipoMovimiento": "Ajuste", "cantidad": 0,
+    })
+    assert adjustment.status_code == 201, adjustment.text
+    assert Decimal(client.get(base, headers=auth).json()["stockActual"]) == 0
+    assert client.delete(base, headers=auth).status_code == 200
+    assert client.get(stock, headers=auth).json() == []
+    archived = client.get(stock, params={"incluir_inactivos": "true"}, headers=auth).json()
+    assert len(archived) == 1 and archived[0]["activo"] is False
+    assert client.patch(f"{base}/activar", headers=auth).json()["activo"] is True

@@ -1,0 +1,16 @@
+.sgo-demo-notice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: .15rem .65rem;
+  padding: .4rem .75rem;
+  background: #fff0d8;
+  color: #5d390f;
+  font: .83rem/1.3 system-ui, sans-serif;
+  text-align: center;
+}
+
+.sgo-demo-notice strong {
+  font-weight: 750;
+}

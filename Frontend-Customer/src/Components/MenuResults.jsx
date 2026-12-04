@@ -16,31 +16,18 @@ function isMobileLayout() {
 }
 
 export default function MenuResults({
-  products,
-  categoryLabel,
-  loading,
-  isLoggedIn,
-  onAdd,
+  products, categoryLabel, loading, isLoggedIn, onAdd,
 }) {
   const mobile = useSyncExternalStore(subscribe, isMobileLayout, () => false);
   const [page, setPage] = useState(0);
   const heading = useRef(null);
-
   const pages = Math.max(1, Math.ceil(products.length / PAGE_SIZE));
   const currentPage = Math.min(page, pages - 1);
   const start = currentPage * PAGE_SIZE;
   const visible = mobile ? products.slice(start, start + PAGE_SIZE) : products;
   const pending = mobile && loading;
-  const gridClass = isLoggedIn
-    ? "menu-grid grid-with-cart"
-    : "menu-grid grid-full";
-  const range = [
-    start + 1,
-    "–",
-    start + visible.length,
-    " de ",
-    products.length,
-  ].join("");
+  const gridClass = isLoggedIn ? "menu-grid grid-with-cart" : "menu-grid grid-full";
+  const range = [start + 1, "–", start + visible.length, " de ", products.length].join("");
 
   function changePage(next) {
     setPage(next);
@@ -52,11 +39,13 @@ export default function MenuResults({
     <section aria-busy={pending}>
       {mobile && (
         <div className="menu-results-heading">
-          <h3 ref={heading} tabIndex={-1}>
-            {categoryLabel}
-          </h3>
+          <h3 ref={heading} tabIndex={-1}>{categoryLabel}</h3>
           <span role="status">
-            {pending ? "Actualizando…" : products.length ? range : "0 platos"}
+            {pending
+              ? "Actualizando…"
+              : products.length
+                ? range
+                : "0 platos"}
           </span>
         </div>
       )}
@@ -65,9 +54,7 @@ export default function MenuResults({
         <div className={gridClass}>
           {visible.length === 0 ? (
             <div className="menu-empty text-center py-4">
-              <p className="text-muted">
-                No hay platos que coincidan con la búsqueda
-              </p>
+              <p className="text-muted">No hay platos que coincidan con la búsqueda</p>
             </div>
           ) : (
             visible.map((product) => (
@@ -79,21 +66,11 @@ export default function MenuResults({
 
       {mobile && !pending && pages > 1 && (
         <nav className="menu-pagination" aria-label="Páginas de platos">
-          <button
-            type="button"
-            disabled={currentPage === 0}
-            onClick={() => changePage(currentPage - 1)}
-          >
+          <button type="button" disabled={currentPage === 0} onClick={() => changePage(currentPage - 1)}>
             Anterior
           </button>
-          <span>
-            Página {currentPage + 1} de {pages}
-          </span>
-          <button
-            type="button"
-            disabled={currentPage === pages - 1}
-            onClick={() => changePage(currentPage + 1)}
-          >
+          <span>Página {currentPage + 1} de {pages}</span>
+          <button type="button" disabled={currentPage === pages - 1} onClick={() => changePage(currentPage + 1)}>
             Siguiente
           </button>
         </nav>

@@ -1,6 +1,7 @@
+import { demoAdapter, demoMode } from "../../Frontend-Customer/src/demo/config";
 import axios from "axios";
 
-const sessionKey = "sgo-management-token";
+const sessionKey = demoMode ? "sgo-demo-management-token" : "sgo-management-token";
 export const storedToken = () => sessionStorage.getItem(sessionKey);
 export function storeToken(token) {
   if (token) sessionStorage.setItem(sessionKey, token);
@@ -8,6 +9,7 @@ export function storeToken(token) {
 }
 
 export const http = axios.create({
+  ...(demoMode ? { adapter: demoAdapter("management") } : {}),
   baseURL:
     import.meta.env.VITE_API_URL ||
     (import.meta.env.DEV ? "/api/v1" : "http://127.0.0.1:8000/api/v1"),

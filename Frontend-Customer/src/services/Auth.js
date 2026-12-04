@@ -1,9 +1,11 @@
+import { demoMode } from "../demo/config";
+import { customerStorage } from "../api/storage";
 import { api, clearAuth, getToken } from "../api/apiClient";
 export { clearAuth, getToken };
 
 export function getUser() {
   try {
-    return JSON.parse(localStorage.getItem("user"));
+    return JSON.parse(customerStorage.getItem("user"));
   } catch {
     return null;
   }
@@ -12,6 +14,7 @@ export function getUser() {
 export function isAuthenticated() {
   const token = getToken();
   if (!token) return false;
+  if (demoMode) return token === "sgo-demo:customer" && getUser()?.role === "CLIENTE";
 
   try {
     const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
@@ -30,13 +33,18 @@ async function iniciarSesion(ruta, datos) {
     throw new Error("Respuesta de sesión incompleta.");
   }
 
-  localStorage.setItem("token", data.access_token);
-  localStorage.setItem("user", JSON.stringify(data.user));
+  customerStorage.setItem("token", data.access_token);
+  customerStorage.setItem("user", JSON.stringify(data.user));
   return data;
 }
 
 export const login = (email, password) =>
   iniciarSesion("/auth/login", { email, password });
+
+export const loginDemo = () => {
+  if (!demoMode) throw new Error("El modo demo no está activo.");
+  return iniciarSesion("/auth/demo");
+};
 
 export const register = (datos) => iniciarSesion("/auth/register", datos);
 
@@ -48,7 +56,7 @@ export async function getProfile(signal) {
 export async function updateProfile(campos) {
   const token = getToken();
   const { data } = await api.put("/auth/me", campos, { requiereSesion: true });
-  if (getToken() === token) localStorage.setItem("user", JSON.stringify(data));
+  if (getToken() === token) customerStorage.setItem("user", JSON.stringify(data));
   return data;
 }
 

@@ -1,7 +1,7 @@
 // src/pages/Menu.jsx
 
 /*
-    - Carga el menú desde la API y usa menuData.js como respaldo
+    - Carga y actualiza automáticamente el menú publicado desde la API
     - Filtro por categoría, orden por precio y búsqueda por nombre/ingrediente
     - Carrito lateral con toggle (minimizar/expandir)
     - Agregar productos al carrito (solo usuarios logueados)
@@ -11,13 +11,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import MenuResults from "../Components/MenuResults";
-import {
-  categorias,
-  getProductosByCategoria,
-  menuData,
-} from "../Components/menuData";
+import MenuCategoryPicker from "../Components/MenuCategoryPicker";
+import { avisarProductoAgregado, confirmarQuitarProducto, invitarAEntrar } from "../utils/customerFeedback";
+import { menuData } from "../Components/menuData";
 import { listarCategorias, listarProductos } from "../services/catalogo";
-import { vinculoPlato } from "../services/pedidos";
 import { resolverImagen } from "../utils/imagenes";
 import "../assets/CSS/menu.css";
 
@@ -36,40 +33,14 @@ function mapearProductoApi(producto) {
   };
 }
 
-function filtrarLocales(categoria, busqueda, orden) {
-  const termino = busqueda.trim().toLowerCase();
-
-  const filtrados = getProductosByCategoria(categoria)
-    .filter((producto) => {
-      if (!termino) return true;
-
-      const texto =
-        `${producto.nombre} ${producto.descripcion || ""}`.toLowerCase();
-      return texto.includes(termino);
-    })
-    .map((producto) => {
-      const enlace = vinculoPlato(producto);
-
-      return {
-        ...producto,
-        precio: enlace?.precio ?? producto.precio,
-        pedidoDisponible: Boolean(enlace),
-        disponible: true,
-      };
-    });
-
-  return [...filtrados].sort((a, b) =>
-    orden === "asc" ? a.precio - b.precio : b.precio - a.precio,
-  );
-}
-
 function Menu() {
   const [productos, setProductos] = useState([]);
   const [categoriasApi, setCategoriasApi] = useState(null);
   const [categoriaActiva, setCategoriaActiva] = useState("todos");
   const [busqueda, setBusqueda] = useState("");
   const [cargando, setCargando] = useState(true);
-  const [usandoRespaldo, setUsandoRespaldo] = useState(false);
+  const [errorMenu, setErrorMenu] = useState("");
+  const [revision, setRevision] = useState(0);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [orden, setOrden] = useState("asc");
   const [carrito, setCarrito] = useState([]);
@@ -78,7 +49,7 @@ function Menu() {
   const navigate = useNavigate();
   const consulta = JSON.stringify([categoriaActiva, busqueda.trim(), orden]);
   const [consultaLista, setConsultaLista] = useState("");
-  const listaCategorias = usandoRespaldo ? categorias : categoriasApi || categorias;
+  const listaCategorias = categoriasApi || [{ id: "todos", label: "Todos" }];
   const categoriaVisible = listaCategorias.find((cat) => cat.id === categoriaActiva);
 
   useEffect(() => {
@@ -104,17 +75,29 @@ function Menu() {
     listarCategorias(controller.signal)
       .then((data) => {
         if (!controller.signal.aborted) {
-          setCategoriasApi([
+          const opciones = [
             { id: "todos", label: "Todos" },
-            ...data.map((item) => ({
-              id: item.categoria,
-              label: item.nombre,
-            })),
-          ]);
+            ...data.map((item) => ({ id: item.categoria, label: item.nombre })),
+          ];
+          setCategoriasApi(opciones);
+          setCategoriaActiva((actual) => opciones.some((item) => item.id === actual) ? actual : "todos");
         }
       })
       .catch(() => {});
     return () => controller.abort();
+  }, [revision]);
+
+  useEffect(() => {
+    function refreshMenu() {
+      if (!document.hidden) setRevision((current) => current + 1);
+    }
+
+    const timer = window.setInterval(refreshMenu, 30000);
+    window.addEventListener("focus", refreshMenu);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshMenu);
+    };
   }, []);
 
   useEffect(() => {
@@ -133,15 +116,15 @@ function Menu() {
           if (controller.signal.aborted) return;
 
           setProductos(data.map(mapearProductoApi));
-          setUsandoRespaldo(false);
+          setErrorMenu("");
         })
         .catch((error) => {
           if (controller.signal.aborted || error.code === "ERR_CANCELED") {
             return;
           }
 
-          setProductos(filtrarLocales(categoriaActiva, busqueda, orden));
-          setUsandoRespaldo(true);
+          setProductos([]);
+          setErrorMenu("No pudimos consultar el menú diario. Intenta actualizar en unos segundos.");
         })
         .finally(() => {
           if (!controller.signal.aborted) {
@@ -155,7 +138,7 @@ function Menu() {
       clearTimeout(temporizador);
       controller.abort();
     };
-  }, [categoriaActiva, busqueda, orden, consulta]);
+  }, [categoriaActiva, busqueda, orden, consulta, revision]);
 
   const calcularTotal = (items) => {
     const totalCalculado = items.reduce((acc, item) => {
@@ -176,10 +159,9 @@ function Menu() {
     setCartMinimized(!cartMinimized);
   };
 
-  const handleAgregar = (producto) => {
+  const handleAgregar = async (producto) => {
     if (!isLoggedIn) {
-      alert("Debes iniciar sesión para agregar productos al carrito");
-      navigate("/login");
+      if (await invitarAEntrar()) navigate("/login", { state: { from: "/menu" } });
       return;
     }
 
@@ -202,7 +184,7 @@ function Menu() {
     localStorage.setItem("carrito", JSON.stringify(nuevoCarrito));
     setCarrito(nuevoCarrito);
     calcularTotal(nuevoCarrito);
-    alert(`${producto.nombre} agregado al carrito`);
+    void avisarProductoAgregado(producto.nombre);
   };
 
   const handleEliminar = (id) => {
@@ -263,22 +245,11 @@ function Menu() {
               />
             </div>
 
-            <label className="menu-category-picker">
-              Categoría
-              <select
-                value={categoriaActiva}
-                onChange={(event) => {
-                  const category = listaCategorias.find(
-                    (item) => String(item.id) === event.target.value,
-                  );
-                  if (category) handleFiltrar(category.id);
-                }}
-              >
-                {listaCategorias.map((cat) => (
-                  <option key={cat.id} value={cat.id}>{cat.label}</option>
-                ))}
-              </select>
-            </label>
+            <MenuCategoryPicker
+              categories={listaCategorias}
+              selected={categoriaActiva}
+              onSelect={handleFiltrar}
+            />
 
             <div className="menu-filtros">
               {listaCategorias.map(
@@ -303,20 +274,23 @@ function Menu() {
             </div>
           </div>
 
-          {usandoRespaldo && (
-            <div className="alert alert-warning py-2 px-3 small" role="status">
-              La API no respondió. Mostrando el menú local de respaldo.
+          {errorMenu && (
+            <div className="alert alert-warning py-2 px-3">
+              <p role="alert">{errorMenu}</p>
+              <button type="button" className="btn-orden" onClick={() => setRevision((current) => current + 1)}>
+                Actualizar menú
+              </button>
             </div>
           )}
 
-          <MenuResults
+          {!errorMenu && <MenuResults
             key={consulta}
             products={productos}
             categoryLabel={categoriaVisible?.label ?? "Platos"}
             loading={consulta !== consultaLista}
             isLoggedIn={isLoggedIn}
             onAdd={handleAgregar}
-          />
+          />}
         </div>
 
         {isLoggedIn && (
@@ -384,12 +358,9 @@ function Menu() {
                                 </span>
                                 <button
                                   className="btn-remove"
-                                  onClick={() => {
-                                    if (
-                                      window.confirm(
-                                        `¿Eliminar "${item.nombre}" del carrito?`,
-                                      )
-                                    ) {
+                                  aria-label="Quitar del carrito"
+                                  onClick={async () => {
+                                    if (await confirmarQuitarProducto(item.nombre)) {
                                       handleEliminar(item.id);
                                     }
                                   }}

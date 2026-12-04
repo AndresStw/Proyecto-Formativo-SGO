@@ -1,8 +1,9 @@
+import { demoMode } from "../demo/config";
 import { api } from "../api/apiClient";
 import { menuData } from "../Components/menuData";
 import { resolverImagen } from "../utils/imagenes";
 import { getUser } from "./Auth";
-import { productoPorId } from "./catalogo";
+import { listarProductos, productoPorId } from "./catalogo";
 
 let enlaces = {};
 try {
@@ -83,6 +84,7 @@ export function adaptarPedido(pedido) {
 }
 
 export async function listarPedidos(signal) {
+  if (demoMode) await listarProductos({ signal });
   const { data } = await api.get("/pedidos", { requiereSesion: true, signal });
   return data.map(adaptarPedido);
 }

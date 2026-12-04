@@ -12,7 +12,8 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-icons": "^5.7.0",
-    "react-router-dom": "^7.18.2"
+    "react-router-dom": "^7.18.2",
+    "sweetalert2": "^11.26.26"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.0.4",

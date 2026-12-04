@@ -1,0 +1,188 @@
+:root {
+  --management-bg: #fcf8ef;
+  --management-paper: #fffdf7;
+  --management-ink: #103c2c;
+  --management-border: #c7d7c3;
+  --management-selected: #dfeadd;
+  --management-header: 4rem;
+  --muted: #36563c;
+  --line: var(--management-border);
+  background: var(--management-bg);
+  color: var(--management-ink);
+  scroll-padding-top: calc(var(--management-header) + .75rem);
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: minmax(12rem, 14rem) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+  max-width: 96rem;
+  padding: 0;
+}
+
+.topbar {
+  grid-column: 1 / -1;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--management-header);
+  margin: 0;
+  padding: .5rem clamp(.65rem, 2.2vw, 1.6rem);
+  border-bottom: 1px solid var(--management-border);
+  border-radius: 0;
+  background: var(--management-paper);
+  box-shadow: none;
+}
+
+.topbar .brand img {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+
+.topbar .brand {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.topbar .account {
+  flex: 0 1 auto;
+}
+
+.topbar .account button {
+  color: var(--management-ink);
+}
+
+.module-sidebar {
+  position: sticky;
+  top: var(--management-header);
+  align-self: start;
+  height: calc(100dvh - var(--management-header));
+  overflow-y: auto;
+  border-right: 1px solid var(--management-border);
+  background: var(--management-paper);
+}
+
+.module-nav {
+  display: grid;
+  gap: .25rem;
+  justify-content: stretch;
+  padding: .85rem .65rem;
+  border: 0;
+}
+
+.module-nav a {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  min-height: 44px;
+  align-items: center;
+  color: var(--management-ink);
+}
+
+.module-nav a:is(:hover, .active) {
+  background: var(--management-selected);
+  box-shadow: none;
+}
+
+.mobile-modules {
+  display: none;
+}
+
+.page {
+  min-width: 0;
+  width: 100%;
+  padding: clamp(.8rem, 2vw, 1.65rem);
+}
+
+.page-title h1 {
+  font-size: clamp(1.55rem, 2.6vw, 2.1rem);
+}
+
+.page-title p {
+  max-width: 65ch;
+  overflow-wrap: anywhere;
+}
+
+.panel, .table-wrap, .form-panel {
+  background: var(--management-paper);
+}
+
+.filters > label, .form-grid > label, .table-wrap td {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.form-actions, .filters, .bulk-actions {
+  flex-wrap: wrap;
+}
+
+.bulk-actions {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  margin-block: .75rem;
+}
+
+.select-row {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  font-weight: 500;
+}
+
+.select-row input {
+  width: 1.2rem;
+  min-width: 1.2rem;
+  min-height: 0;
+  height: 1.2rem;
+  accent-color: #2e7d32;
+}
+
+.catalog-product {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+
+.product-photo {
+  flex: none;
+  width: 3.4rem;
+  aspect-ratio: 1;
+  border-radius: .45rem;
+  object-fit: cover;
+  background: var(--management-selected);
+}
+
+.image-preview {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.feedback-detail {
+  margin-top: .5rem;
+}
+
+.swal2-popup.management-dialog {
+  max-width: 100%;
+  max-height: 90dvh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  background: var(--management-paper);
+  color: var(--management-ink);
+}
+
+.management-dialog .swal2-actions .swal2-styled {
+  min-height: 44px;
+}
+
+.table-cell-content {
+  min-width: 0;
+}
+
+.skip-link:focus {
+  z-index: 20;
+}
